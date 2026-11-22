@@ -1,5 +1,6 @@
 import { supabase } from "./supabase";
 import { offlineCapture } from "./offline/offlineCapture";
+import { removeAttachmentFiles } from "./financeAttachmentService";
 
 /**
  * Real, WRITABLE columns of public.finance_records (per the schema/migrations).
@@ -165,6 +166,9 @@ export async function updateFinanceRecord(id, updates) {
 }
 
 export async function deleteFinanceRecord(id) {
+  // Stored invoice/receipt files are removed first; their rows are deleted
+  // with the record (ON DELETE CASCADE).
+  await removeAttachmentFiles(id);
   const { error } = await supabase
     .from("finance_records")
     .delete()

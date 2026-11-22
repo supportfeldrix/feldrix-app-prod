@@ -20,6 +20,10 @@ import {
 import SearchIcon from "@mui/icons-material/Search";
 import EditIcon from "@mui/icons-material/Edit";
 import DeleteOutlinedIcon from "@mui/icons-material/DeleteOutlined";
+import AttachFileIcon from "@mui/icons-material/AttachFile";
+import Badge from "@mui/material/Badge";
+import { AttachmentsDialog } from "./FinanceAttachments";
+import { getAttachmentCounts } from "../../services/financeAttachmentService";
 
 import { deleteFinanceRecord } from "../../services/financeService";
 import { getFarmContext } from "../../services/profileService";
@@ -54,10 +58,23 @@ function formatAmount(value, category, ctx, record) {
 export default function FinanceTable({ records = [], onEdit, refreshRecords }) {
   const [search, setSearch] = useState("");
   const [farmCtx, setFarmCtx] = useState(null);
-
+  const [attachmentCounts, setAttachmentCounts] = useState({});
+  const [docsRecord, setDocsRecord] = useState(null);
   useEffect(() => {
     getFarmContext().then(setFarmCtx).catch(() => {});
   }, []);
+  // Paperclip counts; reloaded whenever the records change. Fails soft
+  // (e.g. before the attachments migration is applied).
+  useEffect(() => {
+    let active = true;
+    getAttachmentCounts()
+      .then((c) => { if (active) setAttachmentCounts(c); })
+      .catch(() => {});
+    return () => { active = false; };
+  }, [records]);
+  function refreshCounts() {
+    getAttachmentCounts().then(setAttachmentCounts).catch(() => {});
+  }
 
   const filtered = records.filter((record) => {
     const term = search.toLowerCase();
@@ -73,7 +90,10 @@ export default function FinanceTable({ records = [], onEdit, refreshRecords }) {
 
   async function handleDelete(e, id) {
     e.stopPropagation();
-    if (!window.confirm("Delete this finance record?")) return;
+    const files = attachmentCounts[id] || 0;
+    if (!window.confirm(files
+      ? `Delete this finance record and its ${files} attached file${files === 1 ? "" : "s"}?`
+      : "Delete this finance record?")) return;
     try {
       await deleteFinanceRecord(id);
       await refreshRecords();
@@ -227,6 +247,17 @@ export default function FinanceTable({ records = [], onEdit, refreshRecords }) {
 
                   <TableCell sx={dataCell} align="right">
                     <Stack direction="row" spacing={0.5} justifyContent="flex-end">
+                      <Tooltip title={attachmentCounts[record.id] ? `${attachmentCounts[record.id]} invoice/receipt file(s)` : "Attach invoice / receipt"}>
+                        <span>
+                          <IconButton size="small" color={attachmentCounts[record.id] ? "success" : "default"}
+                            disabled={String(record.id).startsWith("offline-")}
+                            onClick={(e) => { e.stopPropagation(); setDocsRecord(record); }}>
+                            <Badge badgeContent={attachmentCounts[record.id] || 0} color="success" invisible={!attachmentCounts[record.id]}>
+                              <AttachFileIcon sx={{ fontSize: 18 }} />
+                            </Badge>
+                          </IconButton>
+                        </span>
+                      </Tooltip>
                       <Tooltip title="Edit">
                         <IconButton size="small" color="primary" onClick={(e) => handleEdit(e, record)}>
                           <EditIcon sx={{ fontSize: 18 }} />
@@ -245,6 +276,13 @@ export default function FinanceTable({ records = [], onEdit, refreshRecords }) {
           </TableBody>
         </Table>
       </TableContainer>
+      {docsRecord && (
+        <AttachmentsDialog
+          record={docsRecord}
+          onClose={() => setDocsRecord(null)}
+          onChange={refreshCounts}
+        />
+      )}
     </Box>
   );
 }

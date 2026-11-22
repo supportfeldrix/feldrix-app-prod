@@ -10,6 +10,8 @@ import {
 } from "../../services/livestockService";
 
 import { getFarmContext } from "../../services/profileService";
+import { AttachmentManager, PendingFilePicker } from "./FinanceAttachments";
+import { uploadAttachment } from "../../services/financeAttachmentService";
 import { suggestedUnitForType, unitOptionsForSystem } from "../../constants/financeUnits";
 
 const EXPENSE_TYPES = [
@@ -73,6 +75,8 @@ export default function FinanceForm({
   const [form, setForm] = useState(initialState);
   const [animals, setAnimals] = useState([]);
   const [saving, setSaving] = useState(false);
+  // Files chosen on a NEW entry; uploaded once the entry has an id.
+  const [pendingFiles, setPendingFiles] = useState([]);
   // Farm measurement system drives which quantity units are OFFERED (metric
   // vs US). Defaults to metric until the context loads (SA-safe).
   const [measurementSystem, setMeasurementSystem] = useState("metric");
@@ -179,9 +183,20 @@ export default function FinanceForm({
       if (record) {
         await updateFinanceRecord(record.id, payload);
       } else {
-        await addFinanceRecord(payload);
+        const saved = await addFinanceRecord(payload);
+        if (pendingFiles.length > 0) {
+          if (!saved?.id || saved._offline) {
+            alert("You are offline. The entry is saved, but the files were not uploaded. Attach them from the Finance table once you are back online.");
+          } else {
+            const failed = [];
+            for (const f of pendingFiles) {
+              try { await uploadAttachment(saved.id, f); } catch (err) { failed.push(err.message); }
+            }
+            if (failed.length) alert(`The entry is saved, but some files were not uploaded:\n${failed.join("\n")}`);
+          }
+        }
       }
-
+      setPendingFiles([]);
       await refreshRecords();
 
       if (onSaved) {
@@ -361,6 +376,15 @@ export default function FinanceForm({
         />
       </div>
 
+      {/* Invoice / receipt (optional) */}
+      <div style={{ marginTop: 18 }}>
+        <label style={label}>
+          Invoice / receipt <span style={optionalHint}>(optional)</span>
+        </label>
+        {record?.id && !String(record.id).startsWith("offline-")
+          ? <AttachmentManager recordId={record.id} onChange={() => refreshRecords?.()} />
+          : <PendingFilePicker files={pendingFiles} onChange={setPendingFiles} />}
+      </div>
       <button type="submit" disabled={saving} style={button}>
         {saving ? "Saving..." : record ? "💾 Update Record" : "💾 Save Record"}
       </button>
