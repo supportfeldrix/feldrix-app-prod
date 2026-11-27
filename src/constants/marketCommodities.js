@@ -13,7 +13,10 @@ export const MARKET_COMMODITIES = [
   { key: "lamb_a2a3", label: "Lamb A2/A3 (carcass)", section: "livestock", unit: "kg" },
   { key: "pork_porker", label: "Pork, porker (carcass)", section: "livestock", unit: "kg" },
   { key: "broiler_live", label: "Broilers (live)", section: "livestock", unit: "kg" },
-  { key: "eggs_large", label: "Eggs, large", section: "livestock", unit: "tray of 30" },
+  { key: "chicken_fresh", label: "Chicken, fresh (processor price)", section: "livestock", unit: "kg" },
+  { key: "chicken_frozen", label: "Chicken, frozen (processor price)", section: "livestock", unit: "kg" },
+  // Key kept for existing prices; filled from SAPA graded-egg producer prices.
+  { key: "eggs_large", label: "Eggs, graded (producer price)", section: "livestock", unit: "tray of 30" },
   // ── Crops ───────────────────────────────────────────────
   { key: "maize_white", label: "White maize", section: "crops", unit: "ton" },
   { key: "maize_yellow", label: "Yellow maize", section: "crops", unit: "ton" },

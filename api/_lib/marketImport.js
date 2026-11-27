@@ -36,7 +36,14 @@ export const BOUNDS = {
   lamb_a2a3: [40, 350],
   pork_porker: [10, 120],
   weaner_calves: [10, 150],
+  chicken_fresh: [15, 90],
+  chicken_frozen: [15, 90],
+  eggs_large: [25, 150], // per tray of 30
 };
+
+const MONTH_ABBR = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"];
+/** Last calendar day of a month as YYYY-MM-DD. */
+const monthEnd = (y, m) => new Date(Date.UTC(Number(y), Number(m), 0)).toISOString().slice(0, 10);
 
 // ── SAGIS ─────────────────────────────────────────────────
 export function parseSagis(pages) {
@@ -119,6 +126,61 @@ export function parseAmt(pages, fileUrl = "") {
   return { reportDate, items: [{ commodity_key: "weaner_calves", price: parseZaNumber(m[1]), detail: "Weaners 200–249 kg, live" }] };
 }
 
+// ── Elsenburg (Western Cape Agriculture) monthly poultry ──
+// Table 1 row for the issue month ("Oct-26  frozen  fresh  IQF", R/kg) must
+// agree with the report's own sentences ("…Fresh poultry was R35,26…").
+export function parseElsenburgPoultry(pages) {
+  const text = pages.join("\n");
+  const issue = text.match(/Issue:\s*(\d{4})\/(\d{2})/);
+  if (!issue) throw new Error("Elsenburg: report issue month not found.");
+  const [y, m] = [Number(issue[1]), Number(issue[2])];
+  const mon = MONTH_ABBR[m - 1];
+  const row = text.match(new RegExp(`\\b${mon}[a-z]*-${String(y).slice(2)}\\s+(${NUM})\\s+(${NUM})\\s+(${NUM})`, "i"));
+  if (!row) throw new Error("Elsenburg: Table 1 row for the issue month not found.");
+  const [frozen, fresh] = [parseZaNumber(row[1]), parseZaNumber(row[2])];
+  const said = {};
+  for (const s2 of text.matchAll(new RegExp(`average\\s+price\\s+for\\s+(Frozen|Fresh|IQF)\\s+poultry\\s+was\\s+R\\s?(${NUM})`, "gi"))) {
+    said[s2[1].toLowerCase()] = parseZaNumber(s2[2]);
+  }
+  for (const [k, v] of [["frozen", frozen], ["fresh", fresh]]) {
+    if (said[k] !== undefined && Math.abs(said[k] - v) > 0.005) {
+      throw new Error(`Elsenburg: table and text disagree for ${k} (${v} vs ${said[k]}).`);
+    }
+  }
+  return {
+    reportDate: monthEnd(y, m),
+    items: [
+      { commodity_key: "chicken_fresh", price: fresh, detail: "fresh, average producer selling price excl. VAT" },
+      { commodity_key: "chicken_frozen", price: frozen, detail: "frozen, average producer selling price excl. VAT" },
+    ],
+  };
+}
+
+// ── SAPA monthly egg producer price ──────────────────────
+// Table 1 row for the report month: [cage] [free range] all graded ungraded %repr
+// (R/dozen). Graded R/dozen × 2.5 = per tray of 30.
+export function parseSapaEggs(pages, fileUrl = "") {
+  const text = pages.join("\n");
+  const fm = String(fileUrl).match(/\/(\d{4})-(\d{2})-Egg-producer-price-report\.pdf$/i);
+  if (!fm) throw new Error("SAPA: report month not found in the file name.");
+  const [y, m] = [Number(fm[1]), Number(fm[2])];
+  if (!/Monthly egg producer prices \(R\/doz\)/i.test(text)) throw new Error("SAPA: monthly egg price table not found.");
+  const label = new RegExp(`^\\s*${MONTH_ABBR[m - 1]}[a-z]*\\s+${String(y).slice(2)}\\b(.*)$`, "im");
+  const row = text.match(label);
+  if (!row) throw new Error("SAPA: table row for the report month not found.");
+  const nums = (row[1].match(/\d+[.,]\d+/g) || []).map((n) => Number(n.replace(",", ".")));
+  if (nums.length < 4) throw new Error("SAPA: unexpected egg table layout.");
+  const graded = nums[nums.length - 3];
+  return {
+    reportDate: monthEnd(y, m),
+    items: [{
+      commodity_key: "eggs_large",
+      price: Math.round(graded * 2.5 * 100) / 100,
+      detail: `graded eggs R${graded.toFixed(2).replace(".", ",")}/dozen, shown per tray of 30`,
+    }],
+  };
+}
+
 // ── Sources ───────────────────────────────────────────────
 export const SOURCES = [
   {
@@ -157,6 +219,32 @@ export const SOURCES = [
     },
     parse: (pages, url) => parseAmt(pages, url),
     maxPages: 6,
+  },
+  {
+    key: "elsenburg",
+    name: "Elsenburg monthly poultry report",
+    host: "www.elsenburg.com",
+    search: "LIVESTOCK-REPORT_POULTRY",
+    pattern: /\/LIVESTOCK-REPORT_POULTRY-[A-Z]+-\d{4}\.pdf$/i,
+    label: (url) => {
+      const mm = url.match(/POULTRY-([A-Z]+)-(\d{4})\.pdf$/i);
+      return mm ? `Elsenburg poultry report ${mm[1]} ${mm[2]}` : "Elsenburg poultry report";
+    },
+    parse: (pages) => parseElsenburgPoultry(pages),
+    maxPages: 2,
+  },
+  {
+    key: "sapa",
+    name: "SAPA egg producer price report",
+    host: "www.sapoultry.co.za",
+    search: "Egg-producer-price-report",
+    pattern: /\/\d{4}-\d{2}-Egg-producer-price-report\.pdf$/i,
+    label: (url) => {
+      const mm = url.match(/\/(\d{4})-(\d{2})-Egg/i);
+      return mm ? `SAPA egg producer price report ${mm[2]}/${mm[1]}` : "SAPA egg producer price report";
+    },
+    parse: (pages, url) => parseSapaEggs(pages, url),
+    maxPages: 2,
   },
 ];
 

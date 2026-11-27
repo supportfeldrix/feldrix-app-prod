@@ -139,6 +139,9 @@ export const IMPORT_SOURCES = [
   { key: "sagis", name: "SAGIS (grain)" },
   { key: "rpo", name: "RPO (beef, lamb, pork)" },
   { key: "amt", name: "AMT (weaners)" },
+  // Monthly reports: warn later. SAPA publishes months in arrears, irregularly.
+  { key: "elsenburg", name: "Elsenburg (chicken, monthly)", staleDays: 45 },
+  { key: "sapa", name: "SAPA (eggs, monthly)", staleDays: 75 },
 ];
 // Weekly reports plus a few days' publishing delay (the RPO sheet appears
 // up to ~12 days after its week ends; the check is on when WE imported it).
@@ -164,10 +167,10 @@ export async function getMarketPriceWarnings() {
       const lastOk = runs.find((r) => r.status === "ok");
       if (last.status === "failed") {
         warnings.push(`${s.name}: last import failed (${last.message}).`);
-      } else if (!lastOk || now - new Date(lastOk.ran_at) > STALE_AFTER_DAYS * 86400000) {
+      } else if (!lastOk || now - new Date(lastOk.ran_at) > (s.staleDays || STALE_AFTER_DAYS) * 86400000) {
         // Runs keep finding the same old report: the source may have
         // stopped publishing or changed its file names.
-        warnings.push(`${s.name}: no new report imported in ${STALE_AFTER_DAYS}+ days. Check the source or enter prices manually.`);
+        warnings.push(`${s.name}: no new report imported in ${s.staleDays || STALE_AFTER_DAYS}+ days. Check the source or enter prices manually.`);
       }
     }
     if (pending.length) warnings.push(`${pending.length} imported price${pending.length === 1 ? "" : "s"} waiting for review.`);
