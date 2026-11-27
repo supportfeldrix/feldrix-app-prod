@@ -23,13 +23,18 @@ import {
 } from "@mui/icons-material";
 
 import { format } from "date-fns";
+import useFarmContext from "../../hooks/useFarmContext";
+import { meterInfo, formatMeter } from "../../utils/machineMeter";
 
 export default function ServiceHistory({
+  machine = null,
   records = [],
   onAdd,
   onEdit,
   onDelete,
 }) {
+  const farmCtx = useFarmContext();
+  const meter = meterInfo(machine, farmCtx);
   return (
     <Card
       elevation={3}
@@ -115,7 +120,7 @@ export default function ServiceHistory({
                   <Chip
                     icon={<Speed />}
                     color="primary"
-                    label={`${service.hour_meter} hrs`}
+                    label={formatMeter(service.hour_meter, meter)}
                     sx={{ fontWeight: 600 }}
                   />
                 </Stack>

@@ -1,3 +1,4 @@
+import { meterInfo } from "../../utils/machineMeter";
 /**
  * FarmHand PRO — Intelligence Engine
  * Machinery Insights Provider
@@ -95,8 +96,8 @@ function getServicesDueSoon(machines, plans) {
     const currentHours = Number(machine.hour_meter || 0);
     const nextDue = Number(plan.next_due_hours || 0);
     const remaining = nextDue - currentHours;
-
-    if (remaining > 0 && remaining <= 50) {
+    // 50 hours for machines, 1 000 km for vehicles (canonical units).
+    if (remaining > 0 && remaining <= meterInfo(machine).dueSoon.insight) {
       results.push(machine);
     }
   }

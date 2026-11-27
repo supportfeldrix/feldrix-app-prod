@@ -1,5 +1,6 @@
 import { supabase } from "./supabase";
 import { runAutomationEngine } from "./automationService";
+import { syncMachineryPurchaseFinanceRecord } from "./autoFinanceService";
 
 const TABLE = "machinery";
 
@@ -67,9 +68,14 @@ export async function addMachine(machine) {
     .insert(payload)
     .select()
     .single();
-
   if (error) throw error;
-
+  // Log the purchase in Finance. The machine is already saved, so a finance
+  // failure is reported without losing it (saving the machine again retries).
+  try {
+    await syncMachineryPurchaseFinanceRecord(data);
+  } catch (e) {
+    data._financeError = e.message;
+  }
   return data;
 }
 
@@ -88,9 +94,15 @@ export async function updateMachine(id, machine) {
     .eq("id", id)
     .select()
     .single();
-
   if (error) throw error;
-
+  // Only purchase details affect Finance (e.g. hour-meter updates don't).
+  if ("purchase_price" in machine || "purchase_date" in machine || "name" in machine) {
+    try {
+      await syncMachineryPurchaseFinanceRecord(data);
+    } catch (e) {
+      data._financeError = e.message;
+    }
+  }
   return data;
 }
 

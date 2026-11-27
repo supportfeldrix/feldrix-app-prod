@@ -78,22 +78,24 @@ export default function Machinery() {
   }
 
   const analytics = useMemo(
-    () => generateMachineryAnalytics({ machines, serviceHistory, maintenancePlans }),
-    [machines, serviceHistory, maintenancePlans]
+    () => generateMachineryAnalytics({ machines, serviceHistory, maintenancePlans, farmContext: farmCtx }),
+    [machines, serviceHistory, maintenancePlans, farmCtx]
   );
 
   async function handleSaveMachine(machine) {
     try {
-      if (machine.id) {
-        await updateMachine(machine.id, machine);
-      } else {
-        await addMachine(machine);
+      const saved = machine.id
+        ? await updateMachine(machine.id, machine)
+        : await addMachine(machine);
+      if (saved?._financeError) {
+        alert(`Machine saved, but the purchase was not logged in Finance: ${saved._financeError}`);
       }
       setShowForm(false);
       setEditingMachine(null);
       await loadMachines();
     } catch (err) {
       console.error("Save Machine:", err);
+      alert(`The machine was not saved: ${err.message || err}`);
     }
   }
 

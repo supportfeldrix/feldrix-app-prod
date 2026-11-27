@@ -1,4 +1,6 @@
 import { useEffect, useState } from "react";
+import useFarmContext from "../../hooks/useFarmContext";
+import { meterInfo } from "../../utils/machineMeter";
 
 import {
   Button,
@@ -31,6 +33,8 @@ export default function ServiceEntryModal({
   onSave,
   machine,
 }) {
+  const farmCtx = useFarmContext();
+  const meter = meterInfo(machine, farmCtx);
   const [form, setForm] = useState({
     service_type: "Oil Change",
     service_date: new Date().toISOString().split("T")[0],
@@ -57,9 +61,33 @@ export default function ServiceEntryModal({
     }));
   }
 
+  function handleMeterChange(event) {
+    const text = event.target.value;
+    setForm((previous) => ({ ...previous, hour_meter: text === "" ? "" : meter.fromInput(text) }));
+  }
+
   function handleSubmit() {
+    // Blank cost = 0 (e.g. done yourself / under warranty). 0 is allowed.
+    const costText = String(form.cost ?? "").trim();
+    const cost = costText === "" ? 0 : Number(costText);
+    const hoursText = String(form.hour_meter ?? "").trim();
+    const hours = hoursText === "" ? 0 : Number(hoursText);
+    if (!Number.isFinite(cost) || cost < 0) {
+      alert("Service cost must be 0 or more.");
+      return;
+    }
+    if (!Number.isInteger(hours) || hours < 0) {
+      alert(`${meter.label} must be a whole number, 0 or more.`);
+      return;
+    }
+    if (!form.service_date) {
+      alert("Service date is required.");
+      return;
+    }
     onSave?.({
       ...form,
+      cost,
+      hour_meter: hours,
       machine_id: machine?.id,
     });
   }
@@ -122,9 +150,10 @@ export default function ServiceEntryModal({
               fullWidth
               type="number"
               name="hour_meter"
-              label="Hour Meter"
-              value={form.hour_meter}
-              onChange={handleChange}
+              label={`${meter.label} (${meter.unit})`}
+              value={form.hour_meter === "" || form.hour_meter == null ? "" : meter.toDisplay(form.hour_meter)}
+              onChange={handleMeterChange}
+              slotProps={{ htmlInput: { min: 0, step: 1 } }}
             />
           </Grid>
 
@@ -134,8 +163,10 @@ export default function ServiceEntryModal({
               type="number"
               name="cost"
               label="Service Cost"
-              value={form.cost}
+              value={form.cost ?? ""}
               onChange={handleChange}
+              slotProps={{ htmlInput: { min: 0, step: "any" } }}
+              helperText="0 is allowed, e.g. own labour or under warranty."
             />
           </Grid>
 

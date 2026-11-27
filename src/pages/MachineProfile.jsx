@@ -97,7 +97,9 @@ export default function MachineProfile() {
       setServiceModalOpen(false);
       await loadServices(machine.id);
     } catch (err) {
-      // Insert failed — modal stays open
+      // Insert failed — modal stays open so nothing typed is lost.
+      console.error("Save service:", err);
+      alert(`The service was not saved: ${err.message || err}`);
     }
   }
 
@@ -130,6 +132,7 @@ export default function MachineProfile() {
       case "service":
         return (
           <ServiceHistory
+            machine={machine}
             records={serviceHistory}
             onAdd={() => setServiceModalOpen(true)}
           />

@@ -141,6 +141,42 @@ export async function syncFlockSaleFinanceRecord(flock) {
 }
 
 /**
+ * Expense for a machinery purchase (tractor, bakkie, implement ...).
+ * Idempotent via [auto:machinery-{id}]: editing the price/date updates the
+ * same record. A price of 0 (gift / already owned) or blank creates nothing.
+ */
+export async function syncMachineryPurchaseFinanceRecord(machine) {
+  const price = Number(machine.purchase_price);
+  if (!price || price <= 0) return null;
+  const sourceRef = `[auto:machinery-${machine.id}]`;
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) return null;
+  const detail = [machine.brand, machine.model].filter(Boolean).join(" ");
+  const fields = {
+    amount: price,
+    transaction_date: machine.purchase_date || new Date().toISOString().split("T")[0],
+    description: `Machinery purchase: ${machine.name}${detail ? ` (${detail})` : ""} ${sourceRef}`,
+    quantity: 1,
+    unit: "unit",
+  };
+  const existing = await findExistingAutoRecord(sourceRef);
+  if (existing) {
+    const { error } = await supabase.from("finance_records").update(fields).eq("id", existing.id);
+    if (error) throw new Error(`Finance record could not be updated: ${error.message}`);
+    return existing;
+  }
+  const { data, error } = await supabase
+    .from("finance_records")
+    .insert([{ user_id: user.id, category: "Expense", transaction_type: "Equipment", applies_to: "farm", ...fields }])
+    .select()
+    .single();
+  if (error) throw new Error(`Finance record could not be created: ${error.message}`);
+  return data;
+}
+
+/**
  * Creates a finance record for a health treatment if cost > 0.
  * Skips if a finance record already exists for this health record.
  *

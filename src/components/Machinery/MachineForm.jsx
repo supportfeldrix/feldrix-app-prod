@@ -1,4 +1,6 @@
 import { useState } from "react";
+import useFarmContext from "../../hooks/useFarmContext";
+import { meterInfo } from "../../utils/machineMeter";
 
 import {
   Box,
@@ -48,6 +50,10 @@ export default function MachineForm({
     ...initialValues,
   });
 
+  const farmCtx = useFarmContext();
+  // Vehicles use an odometer (km / mi); other machines an hour meter.
+  const meter = meterInfo(form.category, farmCtx);
+
   function handleChange(event) {
     setForm((previous) => ({
       ...previous,
@@ -55,10 +61,39 @@ export default function MachineForm({
     }));
   }
 
+  // The reading is kept in canonical units (hours / km) in the form;
+  // the input shows and accepts the farm's display unit.
+  function handleMeterChange(event) {
+    const text = event.target.value;
+    setForm((previous) => ({
+      ...previous,
+      hour_meter: text === "" ? "" : meter.fromInput(text),
+    }));
+  }
+
   function handleSubmit(event) {
     event.preventDefault();
-
-    onSave?.(form);
+    // Empty strings can't go into date/number columns: blank → null.
+    // 0 is a valid price (gift / already owned) and creates no expense.
+    const priceText = String(form.purchase_price ?? "").trim();
+    const hoursText = String(form.hour_meter ?? "").trim();
+    const price = priceText === "" ? null : Number(priceText);
+    const hours = hoursText === "" ? 0 : Number(hoursText);
+    if (price != null && (!Number.isFinite(price) || price < 0)) {
+      alert("Purchase price must be 0 or more. Use 0 if it was a gift or you already owned it.");
+      return;
+    }
+    if (!Number.isInteger(hours) || hours < 0) {
+      alert(`${meter.label} must be a whole number, 0 or more.`);
+      return;
+    }
+    onSave?.({
+      ...form,
+      name: form.name.trim(),
+      purchase_date: form.purchase_date || null,
+      purchase_price: price,
+      hour_meter: hours,
+    });
   }
 
   return (
@@ -150,7 +185,7 @@ export default function MachineForm({
               fullWidth
               label="Purchase Date"
               name="purchase_date"
-              value={form.purchase_date}
+              value={form.purchase_date ?? ""}
               onChange={handleChange}
               slotProps={{
                 inputLabel: { shrink: true },
@@ -164,8 +199,10 @@ export default function MachineForm({
               type="number"
               label="Purchase Price"
               name="purchase_price"
-              value={form.purchase_price}
+              value={form.purchase_price ?? ""}
               onChange={handleChange}
+              slotProps={{ htmlInput: { min: 0, step: "any" } }}
+              helperText="Enter 0 if it was a gift or you already owned it. A price above 0 is added to Finance as an expense."
             />
           </Grid>
 
@@ -173,10 +210,11 @@ export default function MachineForm({
             <TextField
               fullWidth
               type="number"
-              label="Current Hour Meter"
+              label={`${meter.currentLabel} (${meter.unit})`}
               name="hour_meter"
-              value={form.hour_meter}
-              onChange={handleChange}
+              value={form.hour_meter === "" || form.hour_meter == null ? "" : meter.toDisplay(form.hour_meter)}
+              onChange={handleMeterChange}
+              slotProps={{ htmlInput: { min: 0, step: 1 } }}
             />
           </Grid>
 

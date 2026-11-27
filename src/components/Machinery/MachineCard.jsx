@@ -16,6 +16,8 @@ import {
 } from "@mui/icons-material";
 
 import { format } from "date-fns";
+import useFarmContext from "../../hooks/useFarmContext";
+import { meterInfo, formatMeter } from "../../utils/machineMeter";
 
 function getStatusColor(status) {
   switch (status) {
@@ -51,6 +53,8 @@ export default function MachineCard({
   maintenancePlan,
   serviceHistory = [],
 }) {
+  const farmCtx = useFarmContext();
+  const meter = meterInfo(machine, farmCtx);
   const serviceStatus = getServiceStatus(machine, maintenancePlan);
 
   return (
@@ -96,7 +100,7 @@ export default function MachineCard({
             <strong>Registration:</strong> {machine.registration || "-"}
           </Typography>
           <Typography variant="body2">
-            <strong>Hour Meter:</strong> {machine.hour_meter || 0} hrs
+            <strong>{meter.label}:</strong> {formatMeter(machine.hour_meter || 0, meter)}
           </Typography>
           <Typography variant="body2">
             <strong>Purchase Price:</strong> R{Number(machine.purchase_price || 0).toLocaleString()}
@@ -129,8 +133,8 @@ export default function MachineCard({
 
               {maintenancePlan && (
                 <Typography variant="caption" color="text.secondary">
-                  🔧 Next at {maintenancePlan.next_due_hours} hrs
-                  {" "}({Math.max(0, Number(maintenancePlan.next_due_hours || 0) - Number(machine.hour_meter || 0))} hrs remaining)
+                  🔧 Next at {formatMeter(maintenancePlan.next_due_hours, meter)}
+                  {" "}({formatMeter(Math.max(0, Number(maintenancePlan.next_due_hours || 0) - Number(machine.hour_meter || 0)), meter)} remaining)
                 </Typography>
               )}
             </Stack>

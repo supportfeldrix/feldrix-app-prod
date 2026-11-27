@@ -1,4 +1,6 @@
 import { useEffect, useState } from "react";
+import useFarmContext from "../../hooks/useFarmContext";
+import { meterInfo, formatMeter } from "../../utils/machineMeter";
 
 import {
   Box,
@@ -33,10 +35,14 @@ export default function MaintenancePlan({
   plan,
   onSave,
 }) {
+  const farmCtx = useFarmContext();
+  // Hours for machines, km (stored) for vehicles; see utils/machineMeter.
+  const meter = meterInfo(machine, farmCtx);
+  const defaultInterval = meter.defaultInterval;
   const [form, setForm] = useState({
     service_type: "Oil Change",
-    interval_hours: 250,
-    next_due_hours: 250,
+    interval_hours: defaultInterval,
+    next_due_hours: defaultInterval,
     active: true,
   });
 
@@ -44,8 +50,8 @@ export default function MaintenancePlan({
     if (plan) {
       setForm({
         service_type: plan.service_type || "Oil Change",
-        interval_hours: plan.interval_hours || 250,
-        next_due_hours: plan.next_due_hours || 250,
+        interval_hours: plan.interval_hours || defaultInterval,
+        next_due_hours: plan.next_due_hours || defaultInterval,
         active: plan.active !== false,
         id: plan.id,
       });
@@ -57,21 +63,22 @@ export default function MaintenancePlan({
 
       setForm({
         service_type: "Oil Change",
-        interval_hours: 250,
-        next_due_hours: hours + 250,
+        interval_hours: defaultInterval,
+        next_due_hours: hours + defaultInterval,
         active: true,
       });
     }
-  }, [machine, plan]);
+  }, [machine, plan, defaultInterval]);
 
   function handleChange(event) {
-    const { name, value } = event.target;
-
+    const { name } = event.target;
+    let { value } = event.target;
+    // Interval is typed in the display unit and kept in canonical units.
+    if (name === "interval_hours" && value !== "") value = meter.fromInput(value);
     const updated = {
       ...form,
       [name]: value,
     };
-
     if (name === "interval_hours") {
       updated.next_due_hours =
         Number(machine?.hour_meter || 0) +
@@ -142,9 +149,9 @@ export default function MaintenancePlan({
             <TextField
               fullWidth
               type="number"
-              label="Interval (Hours)"
+              label={meter.intervalLabel}
               name="interval_hours"
-              value={form.interval_hours}
+              value={form.interval_hours === "" ? "" : meter.toDisplay(form.interval_hours)}
               onChange={handleChange}
             />
           </Grid>
@@ -153,8 +160,8 @@ export default function MaintenancePlan({
             <TextField
               fullWidth
               disabled
-              label="Current Hour Meter"
-              value={machine?.hour_meter || 0}
+              label={meter.currentLabel}
+              value={formatMeter(machine?.hour_meter || 0, meter)}
             />
           </Grid>
 
@@ -163,7 +170,7 @@ export default function MaintenancePlan({
               fullWidth
               disabled
               label="Next Service Due"
-              value={`${form.next_due_hours} hrs`}
+              value={formatMeter(form.next_due_hours, meter)}
             />
           </Grid>
 

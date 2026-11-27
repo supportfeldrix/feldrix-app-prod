@@ -1,3 +1,4 @@
+import { meterInfo, formatMeter, usesOdometer } from "./machineMeter";
 /**
  * FarmHand PRO — Machinery Analytics Engine
  * Sprint 44.8 — Fleet Operations Intelligence
@@ -10,6 +11,7 @@ export function generateMachineryAnalytics({
   serviceHistory = [],
   maintenancePlans = [],
   weather = null,
+  farmContext = null, // units for messages (km vs mi); null = metric
 } = {}) {
   if (machines.length === 0) {
     return { available: false, insights: [] };
@@ -25,13 +27,16 @@ export function generateMachineryAnalytics({
     ? Math.round(totalMaintenanceCost / serviceHistory.length)
     : 0;
 
-  // Total fleet hours
-  const totalHours = machines.reduce(
-    (sum, m) => sum + (Number(m.hour_meter) || 0), 0
-  );
-
+  // Total fleet ENGINE hours. Vehicles read an odometer (km), so they are
+  // excluded here and their service costs are left out of cost per hour.
+  const hourMachines = machines.filter((m) => !usesOdometer(m));
+  const hourMachineIds = new Set(hourMachines.map((m) => m.id));
+  const totalHours = totalHoursCalc(hourMachines);
+  const hourMachineServiceCost = serviceHistory
+    .filter((s) => hourMachineIds.has(s.machine_id))
+    .reduce((sum, s) => sum + (Number(s.cost) || 0), 0);
   // Cost per operating hour
-  const costPerHour = totalHours > 0 ? (totalMaintenanceCost / totalHours) : null;
+  const costPerHour = totalHours > 0 ? (hourMachineServiceCost / totalHours) : null;
 
   // Average days between services
   let avgDaysBetweenServices = null;
@@ -54,7 +59,7 @@ export function generateMachineryAnalytics({
   const downtime = 100 - utilisation;
 
   // Generate recommendations
-  const insights = generateRecommendations({ machines, serviceHistory, maintenancePlans, weather, costPerHour, totalMaintenanceCost, averageServiceCost });
+  const insights = generateRecommendations({ machines, serviceHistory, maintenancePlans, weather, costPerHour, totalMaintenanceCost, averageServiceCost, farmContext });
 
   return {
     available: true,
@@ -68,7 +73,7 @@ export function generateMachineryAnalytics({
   };
 }
 
-function generateRecommendations({ machines, serviceHistory, maintenancePlans, weather, costPerHour, totalMaintenanceCost, averageServiceCost }) {
+function generateRecommendations({ machines, serviceHistory, maintenancePlans, weather, costPerHour, totalMaintenanceCost, averageServiceCost, farmContext = null }) {
   const recommendations = [];
   const today = new Date();
 
@@ -82,16 +87,17 @@ function generateRecommendations({ machines, serviceHistory, maintenancePlans, w
 
     if (nextDue > 0 && currentHours >= nextDue) {
       const machineName = machine.name || machine.make || "Machine";
-      const overdueBy = currentHours - nextDue;
+      const meter = meterInfo(machine, farmContext);
+      const overdueBy = formatMeter(currentHours - nextDue, meter);
       recommendations.push({
         id: `overdue-${machine.id}`,
         severity: "high",
-        message: `${machineName} is ${overdueBy} hours overdue for its scheduled service.`,
+        message: `${machineName} is ${overdueBy} overdue for its scheduled service.`,
         reason: `Continuing to operate overdue machinery increases the risk of expensive breakdowns and unplanned downtime. Schedule a service immediately to protect your investment.`,
         action: "Schedule Service",
         machineId: machine.id,
         route: `/machinery/${machine.id}`,
-        taskData: { title: `Urgent service: ${machineName} (${overdueBy}hrs overdue)`, category: "Machinery", priority: "High" },
+        taskData: { title: `Urgent service: ${machineName} (${overdueBy} overdue)`, category: "Machinery", priority: "High" },
       });
     }
   }
@@ -104,20 +110,20 @@ function generateRecommendations({ machines, serviceHistory, maintenancePlans, w
     const currentHours = Number(machine.hour_meter || 0);
     const nextDue = Number(plan.next_due_hours || 0);
     const hoursRemaining = nextDue - currentHours;
-
-    if (nextDue > 0 && hoursRemaining > 0 && hoursRemaining <= 20) {
+    const meter = meterInfo(machine, farmContext);
+    if (nextDue > 0 && hoursRemaining > 0 && hoursRemaining <= meter.dueSoon.recommendation) {
       // Don't duplicate if already overdue
       if (!recommendations.some((r) => r.id === `overdue-${machine.id}`)) {
         const machineName = machine.name || machine.make || "Machine";
         recommendations.push({
           id: `due-soon-${machine.id}`,
           severity: "medium",
-          message: `${machineName} is approaching its next service interval — only ${hoursRemaining} operating hours remaining.`,
+          message: `${machineName} is approaching its next service interval — only ${formatMeter(hoursRemaining, meter)} remaining.`,
           reason: `Booking the service now ensures parts are available and prevents disruption during busy periods. Early scheduling keeps your fleet reliable.`,
           action: "Schedule Service",
           machineId: machine.id,
           route: `/machinery/${machine.id}`,
-          taskData: { title: `Plan service: ${machineName} (${hoursRemaining}hrs remaining)`, category: "Machinery", priority: "Medium" },
+          taskData: { title: `Plan service: ${machineName} (${formatMeter(hoursRemaining, meter)} remaining)`, category: "Machinery", priority: "Medium" },
         });
       }
     }
@@ -168,9 +174,11 @@ function generateRecommendations({ machines, serviceHistory, maintenancePlans, w
   }
 
   // ─── HEAVY UTILISATION (Medium) ───
-  if (machines.length > 2) {
-    const avgHours = totalHoursCalc(machines) / machines.length;
-    const heavilyUsed = machines.find((m) => (Number(m.hour_meter) || 0) > avgHours * 1.5);
+  // Compare engine hours only among hour-meter machines (not vehicle km).
+  const hourOnly = machines.filter((m) => !usesOdometer(m));
+  if (hourOnly.length > 2) {
+    const avgHours = totalHoursCalc(hourOnly) / hourOnly.length;
+    const heavilyUsed = hourOnly.find((m) => (Number(m.hour_meter) || 0) > avgHours * 1.5);
     if (heavilyUsed && !recommendations.some((r) => r.machineId === heavilyUsed.id)) {
       const machineName = heavilyUsed.name || heavilyUsed.make || "Machine";
       recommendations.push({

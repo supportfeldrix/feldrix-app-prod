@@ -3,8 +3,12 @@ import {
   Paper,
   Typography,
 } from "@mui/material";
+import useFarmContext from "../../hooks/useFarmContext";
+import { meterInfo, formatMeter } from "../../utils/machineMeter";
 
 export default function MachineInfo({ machine }) {
+  const farmCtx = useFarmContext();
+  const meter = meterInfo(machine, farmCtx);
   if (!machine) return null;
 
   return (
@@ -78,8 +82,8 @@ export default function MachineInfo({ machine }) {
 
         <Grid size={{ xs: 12, md: 6 }}>
           <InfoField
-            label="Current Hour Meter"
-            value={`${machine.hour_meter || 0} hrs`}
+            label={meter.currentLabel}
+            value={formatMeter(machine.hour_meter || 0, meter)}
           />
         </Grid>
 

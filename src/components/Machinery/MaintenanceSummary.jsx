@@ -20,6 +20,8 @@ import {
 } from "@mui/icons-material";
 
 import { format } from "date-fns";
+import useFarmContext from "../../hooks/useFarmContext";
+import { meterInfo, formatMeter } from "../../utils/machineMeter";
 
 function getStatusInfo(remaining) {
   if (remaining <= 0) {
@@ -65,6 +67,8 @@ export default function MaintenanceSummary({
   serviceHistory = [],
   maintenancePlan,
 }) {
+  const farmCtx = useFarmContext();
+  const meter = meterInfo(machine, farmCtx);
   const currentHours = Number(machine?.hour_meter || 0);
   const lastService = serviceHistory.length > 0 ? serviceHistory[0] : null;
   const lastServiceHours = Number(lastService?.hour_meter || 0);
@@ -108,7 +112,7 @@ export default function MaintenanceSummary({
                 <Chip
                   icon={<Speed />}
                   color="primary"
-                  label={`${lastService.hour_meter} hrs`}
+                  label={formatMeter(lastService.hour_meter, meter)}
                   sx={{ fontWeight: 600 }}
                 />
               </Stack>
@@ -199,13 +203,13 @@ export default function MaintenanceSummary({
                   <strong>Service Type:</strong> {maintenancePlan.service_type}
                 </Typography>
                 <Typography variant="body2">
-                  <strong>Interval:</strong> Every {maintenancePlan.interval_hours} hours
+                  <strong>Interval:</strong> Every {formatMeter(maintenancePlan.interval_hours, meter)}
                 </Typography>
                 <Typography variant="body2">
-                  <strong>Next Due:</strong> {nextDueHours} hrs
+                  <strong>Next Due:</strong> {formatMeter(nextDueHours, meter)}
                 </Typography>
                 <Typography variant="body2">
-                  <strong>Remaining:</strong> {remaining} hrs
+                  <strong>Remaining:</strong> {formatMeter(remaining, meter)}
                 </Typography>
 
                 <Box sx={{ mt: 1 }}>
@@ -246,20 +250,20 @@ export default function MaintenanceSummary({
         <Grid container spacing={2}>
           <Grid size={{ xs: 6, md: 3 }}>
             <StatCard
-              title="Current Hours"
-              value={`${currentHours}`}
+              title={meter.kind === "distance" ? `Odometer (${meter.unit})` : "Current Hours"}
+              value={formatMeter(currentHours, meter)}
             />
           </Grid>
           <Grid size={{ xs: 6, md: 3 }}>
             <StatCard
               title="Last Service"
-              value={lastServiceHours ? `${lastServiceHours}` : "-"}
+              value={lastServiceHours ? formatMeter(lastServiceHours, meter) : "-"}
             />
           </Grid>
           <Grid size={{ xs: 6, md: 3 }}>
             <StatCard
               title="Next Due"
-              value={maintenancePlan ? `${nextDueHours}` : "-"}
+              value={maintenancePlan ? formatMeter(nextDueHours, meter) : "-"}
             />
           </Grid>
           <Grid size={{ xs: 6, md: 3 }}>

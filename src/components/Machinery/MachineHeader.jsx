@@ -13,6 +13,8 @@ import {
   Edit,
   Schedule,
 } from "@mui/icons-material";
+import useFarmContext from "../../hooks/useFarmContext";
+import { meterInfo, formatMeter } from "../../utils/machineMeter";
 
 function getStatusColor(status) {
   switch (status) {
@@ -35,7 +37,9 @@ export default function MachineHeader({
   onEdit,
   onService,
 }) {
+  const farmCtx = useFarmContext();
   if (!machine) return null;
+  const meter = meterInfo(machine, farmCtx);
 
   return (
     <Paper
@@ -87,7 +91,7 @@ export default function MachineHeader({
 
             <Chip
               icon={<Schedule />}
-              label={`${machine.hour_meter || 0} hrs`}
+              label={formatMeter(machine.hour_meter || 0, meter)}
             />
           </Stack>
 
