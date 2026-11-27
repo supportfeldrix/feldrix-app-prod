@@ -944,7 +944,7 @@ export default function Weather() {
         <PremiumEmptyState
           title="Weather Unavailable"
           message="Configure your OpenWeatherMap API key (VITE_WEATHER_API_KEY) and weather location in Account → Farm Information to enable weather intelligence."
-          icon="\u2601\uFE0F"
+          icon={"\u2601\uFE0F"}
         />
       </PremiumPageLayout>
     );

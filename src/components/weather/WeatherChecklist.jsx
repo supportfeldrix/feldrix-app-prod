@@ -133,7 +133,7 @@ export default function WeatherChecklist({ checklists = [] }) {
                   />
                   {isComplete && (
                     <Chip
-                      label="\u2713 Done"
+                      label={"\u2713 Done"}
                       size="small"
                       sx={{
                         fontWeight: 700,
