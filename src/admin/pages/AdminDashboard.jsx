@@ -24,6 +24,7 @@ import { runLiveMonitoring } from "../services/adminLiveMonitoringService";
 import { runExecutiveTimeline } from "../services/adminExecutiveTimelineService";
 import AnalyticsWorkspace from "../components/AnalyticsWorkspace";
 import ManagerPanel from "../components/manager/ManagerPanel";
+import MarketPriceAlert from "../components/market/MarketPriceAlert";
 
 export default function AdminDashboard() {
   const navigate = useNavigate();
@@ -183,7 +184,7 @@ export default function AdminDashboard() {
 
   return (
     <Stack spacing={5} sx={{ width: "100%" }}>
-
+      <MarketPriceAlert />
       {/* --- ENTERPRISE BANNER --- */}
       <Box sx={{ px: { xs: 3, md: 4.5 }, py: { xs: 3, md: 4 }, borderRadius: "16px", background: "linear-gradient(135deg, #2E7D32 0%, #1B5E20 100%)", position: "relative", overflow: "hidden" }}>
         <Box sx={{ position: "absolute", top: 0, right: 0, width: "55%", height: "100%", backgroundImage: "url(/branding/login/login-sunrise.png)", backgroundSize: "cover", backgroundPosition: "center", opacity: 0.35, maskImage: "linear-gradient(to left, rgba(0,0,0,0.8) 0%, transparent 80%)", WebkitMaskImage: "linear-gradient(to left, rgba(0,0,0,0.8) 0%, transparent 80%)", pointerEvents: "none" }} />

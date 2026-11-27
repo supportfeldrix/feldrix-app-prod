@@ -39,6 +39,8 @@ import { getCropLifecycle, getCropLifecycleDistribution, getHarvestReadyCrops, g
 import { formatArea, cropAreaToHa } from "../../utils/units";
 import useFarmContext from "../../hooks/useFarmContext";
 import PhotoSection from "../../components/photos/PhotoSection";
+import MarketPricesCard from "../../components/market/MarketPricesCard";
+import MarketPriceStatCard from "../../components/market/MarketPriceStatCard";
 
 export default function CropPage() {
   const farmCtx = useFarmContext();
@@ -158,6 +160,7 @@ export default function CropPage() {
             iconBg="rgba(21,101,192,0.12)"
             iconColor="#1565C0"
           />
+          <MarketPriceStatCard section="crops" />
         </PremiumKPIGrid>
 
         {/* Crop Intelligence */}
@@ -288,6 +291,8 @@ export default function CropPage() {
             )}
           </Stack>
         </PremiumDashboardSection>
+        {/* Market prices (staff-entered) + the farmer's own crop sale prices */}
+        <MarketPricesCard section="crops" />
       </Stack>
     </PremiumPageLayout>
   );

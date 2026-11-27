@@ -22,6 +22,8 @@ import LivestockHealthScore from "../components/livestock/LivestockHealthScore";
 import LivestockInsights from "../components/livestock/LivestockInsights";
 import AnimalForm from "../components/livestock/AnimalForm";
 import FlockSection from "../components/livestock/FlockSection";
+import MarketPricesCard from "../components/market/MarketPricesCard";
+import MarketPriceStatCard from "../components/market/MarketPriceStatCard";
 import AnimalModal from "../components/livestock/AnimalModal";
 import ViewToggle from "../components/livestock/ViewToggle";
 import LivestockView from "../components/livestock/LivestockView";
@@ -143,6 +145,7 @@ export default function Livestock() {
             iconBg="rgba(21,101,192,0.12)"
             iconColor="#1565C0"
           />
+          <MarketPriceStatCard section="livestock" />
         </PremiumKPIGrid>
 
         {/* Intelligence Section */}
@@ -253,6 +256,8 @@ export default function Livestock() {
         </PremiumDashboardSection>
         {/* Poultry flocks: bulk bird counts per coop + daily feed/water */}
         <FlockSection onBirdsChange={setFlockBirds} />
+        {/* Market prices (staff-entered) + the farmer's own sale prices */}
+        <MarketPricesCard section="livestock" />
       </Stack>
 
       {/* Edit Modal */}

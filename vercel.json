@@ -1,6 +1,12 @@
 {
   "framework": "vite",
   "rewrites": [
-    { "source": "/(.*)", "destination": "/index.html" }
+    { "source": "/((?!api/).*)", "destination": "/index.html" }
+  ],
+  "functions": {
+    "api/import-market-prices.js": { "maxDuration": 60 }
+  },
+  "crons": [
+    { "path": "/api/import-market-prices", "schedule": "0 6 * * 1-5" }
   ]
 }

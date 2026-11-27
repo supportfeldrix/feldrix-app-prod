@@ -33,6 +33,7 @@ export const ADMIN_NAV_ITEMS = [
   { id: "analytics", label: "Analytics", icon: "📈", path: "/analytics" },
   { id: "system", label: "System Health", icon: "🛠", path: "/system" },
   { id: "weather-testing", label: "Weather Testing", icon: "🌦️", path: "/weather-testing" },
+  { id: "market-prices", label: "Market Prices", icon: "🌾", path: "/market-prices" },
   { id: "subscription-automation", label: "Subscription Automation", icon: "🔄", path: "/subscription-automation" },
   { id: "audit", label: "Audit Logs", icon: "📋", path: "/audit" },
   { id: "settings", label: "Settings", icon: "⚙️", path: "/settings" },
@@ -55,6 +56,7 @@ export const PERMISSION_MATRIX = {
     canModifySettings: true,
     canViewSupport: true,
     canLoginAsUser: true,
+    canManageMarketPrices: true,
   },
   support: {
     canViewDashboard: true,
@@ -71,6 +73,7 @@ export const PERMISSION_MATRIX = {
     canModifySettings: false,
     canViewSupport: true,
     canLoginAsUser: false,
+    canManageMarketPrices: true,
   },
   finance: {
     canViewDashboard: true,
@@ -87,6 +90,7 @@ export const PERMISSION_MATRIX = {
     canModifySettings: false,
     canViewSupport: false,
     canLoginAsUser: false,
+    canManageMarketPrices: false,
   },
   readonly: {
     canViewDashboard: true,
@@ -103,6 +107,7 @@ export const PERMISSION_MATRIX = {
     canModifySettings: false,
     canViewSupport: false,
     canLoginAsUser: false,
+    canManageMarketPrices: false,
   },
 };
 
@@ -116,6 +121,7 @@ const NAV_PERMISSIONS = {
   analytics: "canViewAnalytics",
   system: "canViewSystem",
   "weather-testing": "canViewSystem",
+  "market-prices": "canManageMarketPrices",
   "subscription-automation": "canManageSubscriptions",
   audit: "canViewAudit",
   settings: "canModifySettings",
