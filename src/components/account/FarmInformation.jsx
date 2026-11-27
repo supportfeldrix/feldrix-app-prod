@@ -14,7 +14,7 @@ import {
 import AgricultureIcon from "@mui/icons-material/Agriculture";
 import EditIcon from "@mui/icons-material/Edit";
 
-import { getProfile, getFarmContext } from "../../services/profileService";
+import { getFarmContext, getFarmProfile } from "../../services/profileService";
 import { getCountryConfig } from "../../constants/locations";
 import { formatArea, unitLabel } from "../../utils/units";
 import EditFarmDialog from "./EditFarmDialog";
@@ -33,7 +33,7 @@ export default function FarmInformation() {
     try {
       setLoading(true);
 
-      const data = await getProfile();
+      const data = await getFarmProfile();
       setProfile(data);
       setContext(data ? await getFarmContext(data) : null);
     } catch (error) {

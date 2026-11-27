@@ -1,5 +1,6 @@
 import { supabase } from "./supabase";
 import { offlineCapture } from "./offline/offlineCapture";
+import { getFarmId } from "./farmSession";
 
 /**
  * 🌾 Get all crops
@@ -46,7 +47,7 @@ export async function addCrop(crop) {
     .insert([
       {
         ...crop,
-        user_id: user.id,
+        user_id: await getFarmId(),
       },
     ])
     .select();

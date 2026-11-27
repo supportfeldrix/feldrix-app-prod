@@ -1,6 +1,7 @@
 import { supabase } from "./supabase";
 import { offlineCapture } from "./offline/offlineCapture";
 import { removeAttachmentFiles } from "./financeAttachmentService";
+import { getFarmId } from "./farmSession";
 
 /**
  * Real, WRITABLE columns of public.finance_records (per the schema/migrations).
@@ -86,12 +87,9 @@ export async function addFinanceRecord(record) {
     if (queued) return { ...record, id: `offline-${Date.now()}`, _offline: true };
   }
 
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
 
   // Clean up animal_id — set to null if not an animal-specific transaction
-  const cleanRecord = normalizeQuantityFields({ ...record, user_id: user.id });
+  const cleanRecord = normalizeQuantityFields({ ...record, user_id: await getFarmId() });
 
   if (!cleanRecord.applies_to) {
     cleanRecord.applies_to = cleanRecord.animal_id ? "animal" : "farm";

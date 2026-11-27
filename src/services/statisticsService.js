@@ -1,6 +1,7 @@
 import { supabase } from "../supabaseClient";
 import { getCurrentUser } from "./profileService";
 import { getTotalPoultryBirds } from "./flockService";
+import { getFarmId } from "./farmSession";
 
 export async function getDashboardStatistics() {
   const user = await getCurrentUser();
@@ -27,7 +28,7 @@ export async function getDashboardStatistics() {
         count: "exact",
         head: true,
       })
-      .eq("user_id", user.id),
+      .eq("user_id", await getFarmId()),
 
     supabase
       .from("crops")
@@ -35,7 +36,7 @@ export async function getDashboardStatistics() {
         count: "exact",
         head: true,
       })
-      .eq("user_id", user.id),
+      .eq("user_id", await getFarmId()),
 
     supabase
       .from("machinery")
@@ -43,7 +44,7 @@ export async function getDashboardStatistics() {
         count: "exact",
         head: true,
       })
-      .eq("user_id", user.id),
+      .eq("user_id", await getFarmId()),
 
     supabase
       .from("planner_tasks")
@@ -51,7 +52,7 @@ export async function getDashboardStatistics() {
         count: "exact",
         head: true,
       })
-      .eq("user_id", user.id),
+      .eq("user_id", await getFarmId()),
     getTotalPoultryBirds(),
   ]);
 

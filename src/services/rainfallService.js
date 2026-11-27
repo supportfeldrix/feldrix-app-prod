@@ -1,5 +1,6 @@
 import { supabase } from "./supabase";
 import { offlineCapture } from "./offline/offlineCapture";
+import { getFarmId } from "./farmSession";
 
 /**
  * Feldrix — Rainfall Logging Service
@@ -60,7 +61,7 @@ export async function addRainfallLog(log) {
 
   const { data, error } = await supabase
     .from("rainfall_logs")
-    .insert([{ ...log, user_id: user.id }])
+    .insert([{ ...log, user_id: await getFarmId() }])
     .select();
 
   if (error) {

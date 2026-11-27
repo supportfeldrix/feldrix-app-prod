@@ -36,8 +36,10 @@ import { LIVESTOCK_STATUSES, ACTIVE_STATUSES } from "../constants/livestockStatu
 import { getLifecycleStage, getLifecycleDistribution } from "../services/livestockLifecycle";
 import { formatMass } from "../utils/units";
 import useFarmContext from "../hooks/useFarmContext";
+import useFarmRole from "../hooks/useFarmRole";
 
 export default function Livestock() {
+  const { isManager } = useFarmRole();
   const farmCtx = useFarmContext();
   const [animals, setAnimals] = useState([]);
   const [healthRecords, setHealthRecords] = useState([]);
@@ -145,7 +147,7 @@ export default function Livestock() {
             iconBg="rgba(21,101,192,0.12)"
             iconColor="#1565C0"
           />
-          <MarketPriceStatCard section="livestock" />
+          {isManager && <MarketPriceStatCard section="livestock" />}
         </PremiumKPIGrid>
 
         {/* Intelligence Section */}
@@ -257,7 +259,7 @@ export default function Livestock() {
         {/* Poultry flocks: bulk bird counts per coop + daily feed/water */}
         <FlockSection onBirdsChange={setFlockBirds} />
         {/* Market prices (staff-entered) + the farmer's own sale prices */}
-        <MarketPricesCard section="livestock" />
+        {isManager && <MarketPricesCard section="livestock" />}
       </Stack>
 
       {/* Edit Modal */}

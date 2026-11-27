@@ -1,5 +1,6 @@
 import { supabase } from "./supabase";
 import { syncFlockPurchaseFinanceRecord, syncFlockSaleFinanceRecord } from "./autoFinanceService";
+import { getFarmId } from "./farmSession";
 
 /**
  * Feldrix — Poultry Flock Service
@@ -9,10 +10,9 @@ import { syncFlockPurchaseFinanceRecord, syncFlockSaleFinanceRecord } from "./au
  * Values are stored in canonical kg / litres; the UI converts for display.
  */
 
+// Flock records belong to the farm (see farmSession), not the login.
 async function currentUserId() {
-  const { data: { user } } = await supabase.auth.getUser();
-  if (!user) throw new Error("You must be logged in.");
-  return user.id;
+  return getFarmId();
 }
 
 /**

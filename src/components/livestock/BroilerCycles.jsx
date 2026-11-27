@@ -17,6 +17,7 @@ import { cycleStats } from "../../utils/broilerCycle";
 import { addFlockWeighing, deleteFlockWeighing, closeFlockCycle } from "../../services/flockService";
 import { formatCurrency } from "../../utils/currency";
 import { isUsCustomary, kgToLb, lbToKg, unitLabel, formatMass } from "../../utils/units";
+import useFarmRole from "../../hooks/useFarmRole";
 
 const todayStr = () => new Date().toISOString().slice(0, 10);
 const fmtPct = (v) => (v == null ? "\u2014" : `${v.toFixed(1)}%`);
@@ -190,6 +191,8 @@ export function WeighDialog({ flock, weighings, farmCtx, onClose, onChanged }) {
 }
 
 export function CloseCycleDialog({ flock, farmCtx, onClose, onClosed }) {
+  // Workers never see money.
+  const { isManager } = useFarmRole();
   const us = isUsCustomary(farmCtx);
   const [date, setDate] = useState(todayStr());
   const [sold, setSold] = useState(String(flock.bird_count || 0));
@@ -228,7 +231,8 @@ export function CloseCycleDialog({ flock, farmCtx, onClose, onClosed }) {
         <DialogTitle>End cycle: {flock.coop_name}</DialogTitle>
         <DialogContent>
           <Typography variant="body2" color="text.secondary" sx={{ mb: 1 }}>
-            Record the slaughter or sale. The batch moves to past cycles, the coop shows 0 birds, and the sale amount is added to Finance as income.
+            Record the slaughter or sale. The batch moves to past cycles and the coop shows 0 birds.
+            {isManager ? " The sale amount is added to Finance as income." : " A manager adds the sale amount."}
           </Typography>
           <Stack spacing={2} sx={{ mt: 1 }}>
             <TextField required size="small" type="date" label="Slaughter / sale date" value={date}
@@ -239,9 +243,11 @@ export function CloseCycleDialog({ flock, farmCtx, onClose, onClosed }) {
               <TextField fullWidth size="small" type="number" label={`Total live weight sold (${unitLabel("mass", farmCtx)})`}
                 value={weight} onChange={(e) => setWeight(e.target.value)} slotProps={{ htmlInput: { min: 0, step: "any" } }} />
             </Stack>
-            <TextField size="small" type="number" label="Sale amount (total)" value={amount}
-              onChange={(e) => setAmount(e.target.value)} slotProps={{ htmlInput: { min: 0, step: "any" } }}
-              helperText={amount ? `Income to Finance: ${formatCurrency(Number(amount), farmCtx)}` : "Leave empty if there is no sale income."} />
+            {isManager && (
+              <TextField size="small" type="number" label="Sale amount (total)" value={amount}
+                onChange={(e) => setAmount(e.target.value)} slotProps={{ htmlInput: { min: 0, step: "any" } }}
+                helperText={amount ? `Income to Finance: ${formatCurrency(Number(amount), farmCtx)}` : "Leave empty if there is no sale income."} />
+            )}
           </Stack>
         </DialogContent>
         <DialogActions>
@@ -254,6 +260,8 @@ export function CloseCycleDialog({ flock, farmCtx, onClose, onClosed }) {
 }
 
 export function PastCycles({ flocks, logsFor, deathsFor, weighingsFor, farmCtx, onStartNext, onDelete }) {
+  // Workers never see money.
+  const { isManager } = useFarmRole();
   if (flocks.length === 0) return null;
   return (
     <Box sx={{ mt: 3 }}>
@@ -271,7 +279,7 @@ export function PastCycles({ flocks, logsFor, deathsFor, weighingsFor, farmCtx, 
               <TableCell align="right">Sold</TableCell>
               <TableCell align="right">Avg sold weight</TableCell>
               <TableCell align="right">FCR</TableCell>
-              <TableCell align="right">Sale</TableCell>
+              {isManager && <TableCell align="right">Sale</TableCell>}
               <TableCell align="right">Actions</TableCell>
             </TableRow>
           </TableHead>
@@ -296,7 +304,7 @@ export function PastCycles({ flocks, logsFor, deathsFor, weighingsFor, farmCtx, 
                   </TableCell>
                   <TableCell align="right">{fmtBirdWeight(s.avgSoldWeightKg, farmCtx)}</TableCell>
                   <TableCell align="right">{fmtFcr(s.fcr)}</TableCell>
-                  <TableCell align="right">{f.sale_amount != null ? formatCurrency(Number(f.sale_amount), farmCtx) : "\u2014"}</TableCell>
+                  {isManager && <TableCell align="right">{f.sale_amount != null ? formatCurrency(Number(f.sale_amount), farmCtx) : "\u2014"}</TableCell>}
                   <TableCell align="right" sx={{ whiteSpace: "nowrap" }}>
                     <Button size="small" onClick={() => onStartNext(f)}>Start next cycle</Button>
                     <Tooltip title="Delete this cycle and its records">

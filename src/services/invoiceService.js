@@ -1,5 +1,5 @@
 import { supabase } from "../supabaseClient";
-import { getCurrentUser, getProfile } from "./profileService";
+import { getCurrentUser, getProfileWithFarm } from "./profileService";
 import { getSubscription } from "./subscriptionService";
 
 /**
@@ -108,7 +108,7 @@ export async function getInvoiceData(userId) {
   // Fetch profile
   let profile = null;
   try {
-    profile = await getProfile();
+    profile = await getProfileWithFarm();
   } catch {
     // Profile may not exist — proceed without it
   }

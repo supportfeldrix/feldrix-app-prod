@@ -1,5 +1,6 @@
 import { supabase } from "../supabase";
 import { offlineCapture } from "./offline/offlineCapture";
+import { getFarmId } from "./farmSession";
 
 export async function getManualTasks() {
   const { data, error } = await supabase
@@ -46,7 +47,7 @@ export async function addManualTask(task) {
   }
 
   const payload = {
-    user_id: user.id,
+    user_id: await getFarmId(),
     title: task.title,
     description: task.description,
     module: task.module,

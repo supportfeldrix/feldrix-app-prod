@@ -21,6 +21,7 @@ import { getFinanceRecords } from "../../services/financeService";
 import { getAnimals } from "../../services/livestockService";
 import { getFlocks } from "../../services/flockService";
 import { computeOwnSalePrices } from "../../utils/ownSalePrices";
+import useFarmRole from "../../hooks/useFarmRole";
 
 const STALE_DAYS = 14;
 const daysAgo = (date) => Math.floor((Date.now() - new Date(`${String(date).slice(0, 10)}T00:00:00Z`)) / 86400000);
@@ -46,7 +47,14 @@ function Change({ pct }) {
   );
 }
 
-export default function MarketPricesCard({ section = "livestock" }) {
+/** Market prices are money: managers only. */
+export default function MarketPricesCard(props) {
+  const { ready, isManager } = useFarmRole();
+  if (!ready || !isManager) return null;
+  return <MarketPricesCardInner {...props} />;
+}
+
+function MarketPricesCardInner({ section = "livestock" }) {
   const farmCtx = useFarmContext();
   const currency = (farmCtx?.currency || "ZAR").toUpperCase();
   const [prices, setPrices] = useState({});

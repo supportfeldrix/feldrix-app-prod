@@ -1,6 +1,7 @@
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { Box, Typography } from "@mui/material";
 import { supabase } from "../../services/supabase";
+import useFarmRole, { isManagerOnlyPath } from "../../hooks/useFarmRole";
 
 const menu = [
   { name: "Dashboard", emoji: "🏠", path: "/dashboard" },
@@ -23,6 +24,9 @@ const menu = [
  * On mobile, `onNavigate` is called after clicking a link to close the drawer.
  */
 export default function Sidebar({ onNavigate }) {
+  // Workers never see Finance, Machinery or Reports (hidden until the role is known).
+  const { isManager } = useFarmRole();
+  const visibleMenu = menu.filter((item) => isManager || !isManagerOnlyPath(item.path));
   const location = useLocation();
   const navigate = useNavigate();
 
@@ -76,7 +80,7 @@ export default function Sidebar({ onNavigate }) {
 
       {/* Navigation links */}
       <Box sx={{ flex: 1 }}>
-        {menu.map((item) => {
+        {visibleMenu.map((item) => {
           const active = location.pathname === item.path;
 
           return (

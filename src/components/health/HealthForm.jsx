@@ -7,6 +7,7 @@ import {
   updateHealthRecord,
   getAnimals,
 } from "../../services/healthService";
+import useFarmRole from "../../hooks/useFarmRole";
 
 export default function HealthForm({
   refreshRecords,
@@ -14,6 +15,8 @@ export default function HealthForm({
   onSaved,
   animalId = null,
 }) {
+  // Workers never see money.
+  const { isManager } = useFarmRole();
   const [animals, setAnimals] = useState([]);
   const [saving, setSaving] = useState(false);
 
@@ -208,14 +211,16 @@ export default function HealthForm({
           onChange={handleChange}
         />
 
-        <Input
-          type="number"
-          step="0.01"
-          name="cost"
-          placeholder="Cost"
-          value={form.cost}
-          onChange={handleChange}
-        />
+        {isManager && (
+          <Input
+            type="number"
+            step="0.01"
+            name="cost"
+            placeholder="Cost"
+            value={form.cost}
+            onChange={handleChange}
+          />
+        )}
       </div>
 
       <textarea

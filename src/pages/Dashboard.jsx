@@ -38,7 +38,8 @@ import { getSmartDashboardCards } from "../services/dashboard/smartCards";
 import { getDailyFarmBriefing } from "../services/dashboard/dailyBriefing";
 import { useNotificationBadge } from "../context/NotificationContext";
 import { useOnboarding } from "../hooks/useOnboarding";
-import { getCurrentUser, getProfile, getFarmContext } from "../services/profileService";
+import { getCurrentUser, getFarmContext, getProfileWithFarm } from "../services/profileService";
+import { getMyFarm } from "../services/farmSession";
 
 export default function Dashboard() {
   const navigate = useNavigate();
@@ -71,7 +72,7 @@ export default function Dashboard() {
       try {
         const user = await getCurrentUser();
         if (user) {
-          const profile = await getProfile().catch(() => null);
+          const profile = await getProfileWithFarm().catch(() => null);
           const name = profile?.full_name?.split(" ")[0]
             || user.user_metadata?.full_name?.split(" ")[0]
             || user.user_metadata?.name?.split(" ")[0]
@@ -171,7 +172,10 @@ export default function Dashboard() {
       // Smart Card Engine — pass the resolved farm context (fresh local `ctx`,
       // not the async state) so currency values use the farm's operating
       // currency (USD/$ for US, ZAR/R for SA).
-      setSmartCards(getSmartDashboardCards(farmData, ctx));
+      // Workers never see money or machinery: drop those cards.
+      const farmRole = await getMyFarm().catch(() => null);
+      const cards = getSmartDashboardCards(farmData, ctx);
+      setSmartCards(farmRole?.role === "worker" ? cards.filter((c) => !["Finance", "Machinery"].includes(c.module)) : cards);
 
       // Daily Briefing Engine
       const briefing = getDailyFarmBriefing({

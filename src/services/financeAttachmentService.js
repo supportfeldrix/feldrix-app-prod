@@ -1,4 +1,5 @@
 import { supabase } from "./supabase";
+import { getFarmId } from "./farmSession";
 
 /**
  * Feldrix — Finance attachments (invoices, receipts, slips).
@@ -56,7 +57,7 @@ export async function uploadAttachment(financeRecordId, file) {
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) throw new Error("You must be logged in.");
 
-  const path = `${user.id}/${financeRecordId}/${Date.now()}-${safeName(file.name)}`;
+  const path = `${await getFarmId()}/${financeRecordId}/${Date.now()}-${safeName(file.name)}`;
   const { error: uploadError } = await supabase.storage
     .from(BUCKET)
     .upload(path, file, { contentType: file.type, upsert: false });
@@ -65,7 +66,7 @@ export async function uploadAttachment(financeRecordId, file) {
   const { data, error } = await supabase
     .from("finance_attachments")
     .insert([{
-      user_id: user.id,
+      user_id: await getFarmId(),
       finance_record_id: financeRecordId,
       storage_path: path,
       original_filename: file.name,

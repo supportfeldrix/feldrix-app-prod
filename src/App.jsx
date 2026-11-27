@@ -2,6 +2,7 @@ import { lazy, Suspense } from "react";
 import { Routes, Route, Navigate } from "react-router-dom";
 
 import MainLayout from "./components/layout/MainLayout";
+import ManagerOnly from "./components/auth/ManagerOnly";
 
 import Login from "./pages/Login";
 import Register from "./pages/Register";
@@ -58,16 +59,16 @@ export default function App() {
         <Route path="/crops" element={<Crops />} />
         <Route path="/health" element={<Health />} />
         <Route path="/breeding" element={<Breeding />} />
-        <Route path="/finance" element={<Finance />} />
-        <Route path="/machinery" element={<Machinery />} />
-        <Route path="/machinery/:id" element={<MachineProfile />} />
+        <Route path="/finance" element={<ManagerOnly><Finance /></ManagerOnly>} />
+        <Route path="/machinery" element={<ManagerOnly><Machinery /></ManagerOnly>} />
+        <Route path="/machinery/:id" element={<ManagerOnly><MachineProfile /></ManagerOnly>} />
         <Route path="/weather" element={<Weather />} />
         <Route path="/tasks" element={<Tasks />} />
         <Route path="/planner" element={<PlannerWorkspace />} />
-        <Route path="/reports" element={<Reports />} />
+        <Route path="/reports" element={<ManagerOnly><Reports /></ManagerOnly>} />
         <Route path="/account" element={<Account />} />
-        <Route path="/account/payment-success" element={<PaymentSuccess />} />
-        <Route path="/account/payment-cancelled" element={<PaymentCancelled />} />
+        <Route path="/account/payment-success" element={<ManagerOnly><PaymentSuccess /></ManagerOnly>} />
+        <Route path="/account/payment-cancelled" element={<ManagerOnly><PaymentCancelled /></ManagerOnly>} />
       </Route>
 
       {/* ─── Control Centre (Admin Portal) ───────────────── */}

@@ -1,6 +1,7 @@
 import { supabase } from "./supabase";
 import { cropAreaToHa } from "../utils/units";
 import { getPoultrySummary } from "./flockService";
+import { getFarmId } from "./farmSession";
 
 export async function getDashboardStats() {
   // --------------------------------------------------
@@ -53,7 +54,7 @@ export async function getDashboardStats() {
   } = await supabase
     .from("livestock")
     .select("*")
-    .eq("user_id", user.id);
+    .eq("user_id", await getFarmId());
 
   if (livestockError) throw livestockError;
 
@@ -92,7 +93,7 @@ export async function getDashboardStats() {
   } = await supabase
     .from("crops")
     .select("*")
-    .eq("user_id", user.id);
+    .eq("user_id", await getFarmId());
 
   if (cropError) throw cropError;
 
@@ -112,7 +113,7 @@ export async function getDashboardStats() {
       female:female_id(tag),
       male:male_id(tag)
     `)
-    .eq("user_id", user.id);
+    .eq("user_id", await getFarmId());
 
   if (breedingError) throw breedingError;
 
@@ -128,7 +129,7 @@ export async function getDashboardStats() {
     const { data: machineData } = await supabase
       .from("machinery")
       .select("*")
-      .eq("user_id", user.id);
+      .eq("user_id", await getFarmId());
     machines = machineData || [];
 
     if (machines.length > 0) {
@@ -150,7 +151,7 @@ export async function getDashboardStats() {
     const { data: financeData } = await supabase
       .from("finance_records")
       .select("*")
-      .eq("user_id", user.id);
+      .eq("user_id", await getFarmId());
     financeRecords = financeData || [];
   } catch { /* table may not exist yet */ }
 

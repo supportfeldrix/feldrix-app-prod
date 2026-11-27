@@ -12,8 +12,12 @@ import MySupportTickets from "../components/account/MySupportTickets";
 import SyncQueue from "../components/offline/SyncQueue";
 import EmailNotificationPreferences from "../components/account/EmailNotificationPreferences";
 import OnboardingTrigger from "../components/onboarding/OnboardingTrigger";
+import useFarmRole from "../hooks/useFarmRole";
 
 export default function Account() {
+  // Workers get "My account": profile, preferences, password, support.
+  // Farm settings, statistics, subscription and billing are managers only.
+  const { isManager } = useFarmRole();
   return (
     <Box
       sx={{
@@ -35,9 +39,11 @@ export default function Account() {
         <ProfileCard />
 
         <Grid container spacing={3}>
-          <Grid size={{ xs: 12, lg: 6 }}>
-            <FarmInformation />
-          </Grid>
+          {isManager && (
+            <Grid size={{ xs: 12, lg: 6 }}>
+              <FarmInformation />
+            </Grid>
+          )}
 
           <Grid size={{ xs: 12, lg: 6 }}>
             <PreferencesCard />
@@ -47,19 +53,21 @@ export default function Account() {
             <SecurityCard />
           </Grid>
 
-          <Grid size={{ xs: 12, lg: 6 }}>
-            <StatisticsCard />
-          </Grid>
-
-          <Grid size={{ xs: 12, lg: 6 }}>
-            <SubscriptionCard />
-          </Grid>
-
-          <Grid size={{ xs: 12, lg: 6 }}>
-            <Stack spacing={3}>
-              <QuickActionsCard />
-            </Stack>
-          </Grid>
+          {isManager && (
+            <>
+              <Grid size={{ xs: 12, lg: 6 }}>
+                <StatisticsCard />
+              </Grid>
+              <Grid size={{ xs: 12, lg: 6 }}>
+                <SubscriptionCard />
+              </Grid>
+              <Grid size={{ xs: 12, lg: 6 }}>
+                <Stack spacing={3}>
+                  <QuickActionsCard />
+                </Stack>
+              </Grid>
+            </>
+          )}
 
           <Grid size={{ xs: 12, lg: 6 }}>
             <ContactSupportCard />
@@ -76,8 +84,8 @@ export default function Account() {
         {/* Sync Queue — offline data status */}
         <SyncQueue />
 
-        {/* Getting Started — onboarding trigger */}
-        <OnboardingTrigger />
+        {/* Getting Started — farm setup is for managers */}
+        {isManager && <OnboardingTrigger />}
       </Stack>
     </Box>
   );

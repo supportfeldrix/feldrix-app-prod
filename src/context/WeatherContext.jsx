@@ -30,7 +30,7 @@ import {
   generateWeatherNotifications,
 } from "../services/weatherIntelligenceService";
 import { initializePushNotifications, processWeatherAlerts } from "../services/pushNotificationService";
-import { getCurrentUser, getProfile, getFarmContext } from "../services/profileService";
+import { getCurrentUser, getFarmContext, getProfileWithFarm } from "../services/profileService";
 
 // ═══════════════════════════════════════════════════════════════════════════════
 // CONFIGURATION
@@ -334,7 +334,7 @@ export function WeatherProvider({ children }) {
       try {
         const user = await getCurrentUser();
         if (user) {
-          const profile = await getProfile().catch(() => null);
+          const profile = await getProfileWithFarm().catch(() => null);
           const profileLocation = profile?.weather_location || "";
           const profileFarmName = profile?.farm_name || "";
           const profileUserName = profile?.full_name?.split(" ")[0]

@@ -1,5 +1,6 @@
 import { supabase } from "./supabase";
 import { offlineCapture } from "./offline/offlineCapture";
+import { getFarmId } from "./farmSession";
 
 /**
  * Feldrix — Ground Sampling (Soil Sampling) Service
@@ -120,7 +121,7 @@ export async function addGroundSample(sample) {
 
   const { data, error } = await supabase
     .from("ground_samples")
-    .insert([{ ...sample, user_id: user.id }])
+    .insert([{ ...sample, user_id: await getFarmId() }])
     .select();
 
   if (error) {

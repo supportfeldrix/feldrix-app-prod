@@ -1,6 +1,7 @@
 import { supabase } from "./supabase";
 import { runAutomationEngine } from "./automationService";
 import { syncMachineryPurchaseFinanceRecord } from "./autoFinanceService";
+import { getFarmId } from "./farmSession";
 
 const TABLE = "machinery";
 
@@ -54,13 +55,10 @@ Add Machine
 */
 
 export async function addMachine(machine) {
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
 
   const payload = {
     ...machine,
-    user_id: user?.id,
+    user_id: await getFarmId(),
   };
 
   const { data, error } = await supabase

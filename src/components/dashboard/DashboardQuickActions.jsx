@@ -1,5 +1,6 @@
 import { Card, CardContent, Grid, Stack, Typography } from "@mui/material";
 import { useNavigate } from "react-router-dom";
+import useFarmRole, { isManagerOnlyPath } from "../../hooks/useFarmRole";
 
 const actions = [
   { label: "Add Animal", icon: "🐄", route: "/livestock" },
@@ -12,6 +13,8 @@ const actions = [
 
 export default function DashboardQuickActions() {
   const navigate = useNavigate();
+  const { isManager } = useFarmRole();
+  const visible = actions.filter((a) => isManager || !isManagerOnlyPath(a.route));
 
   return (
     <div>
@@ -20,7 +23,7 @@ export default function DashboardQuickActions() {
       </Typography>
 
       <Grid container spacing={1.5}>
-        {actions.map((action) => (
+        {visible.map((action) => (
           <Grid key={action.label} size={{ xs: 4, sm: 2 }}>
             <Card
               elevation={0}

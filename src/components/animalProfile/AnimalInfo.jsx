@@ -2,8 +2,11 @@ import { formatMass } from "../../utils/units";
 import { formatCurrency } from "../../utils/currency";
 import { getSpeciesDisplayLabel } from "../../constants/livestockSpecies";
 import useFarmContext from "../../hooks/useFarmContext";
+import useFarmRole from "../../hooks/useFarmRole";
 
 export default function AnimalInfo({ animal }) {
+  // Workers never see money.
+  const { isManager } = useFarmRole();
   const farmCtx = useFarmContext();
   if (!animal) return null;
 
@@ -68,14 +71,16 @@ export default function AnimalInfo({ animal }) {
           value={animal.status}
         />
 
-        <InfoCard
-          title="Purchase Price"
-          value={
-            animal.purchase_price
-              ? formatCurrency(animal.purchase_price, farmCtx)
-              : "-"
-          }
-        />
+        {isManager && (
+          <InfoCard
+            title="Purchase Price"
+            value={
+              animal.purchase_price
+                ? formatCurrency(animal.purchase_price, farmCtx)
+                : "-"
+            }
+          />
+        )}
 
         <InfoCard
           title="Purchase Date"

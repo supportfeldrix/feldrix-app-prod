@@ -23,6 +23,7 @@ import { formatMass } from "../../utils/units";
 import { formatCurrency } from "../../utils/currency";
 import { getSpeciesIcon, getSpeciesDisplayLabel } from "../../constants/livestockSpecies";
 import useFarmContext from "../../hooks/useFarmContext";
+import useFarmRole from "../../hooks/useFarmRole";
 
 function getStatusColor(status) {
   switch (status) {
@@ -36,6 +37,8 @@ function getStatusColor(status) {
 }
 
 export default function AnimalCard({ animal, onEdit, onDelete }) {
+  // Workers never see money.
+  const { isManager } = useFarmRole();
   const farmCtx = useFarmContext();
   const navigate = useNavigate();
   const [coverUrl, setCoverUrl] = useState(null);
@@ -122,7 +125,9 @@ export default function AnimalCard({ animal, onEdit, onDelete }) {
             <AttrField label="Gender" value={animal.gender || "\u2014"} />
             <AttrField label="Weight" value={animal.weight ? formatMass(animal.weight, farmCtx) : "\u2014"} />
             <AttrField label="Species" value={getSpeciesDisplayLabel(animal)} />
-            <AttrField label="Value" value={animal.purchase_price ? formatCurrency(animal.purchase_price, farmCtx) : "\u2014"} />
+            {isManager && (
+              <AttrField label="Value" value={animal.purchase_price ? formatCurrency(animal.purchase_price, farmCtx) : "\u2014"} />
+            )}
           </Box>
 
           <Divider />

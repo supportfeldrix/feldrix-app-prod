@@ -1,3 +1,4 @@
+import { Children } from "react";
 import { Grid } from "@mui/material";
 import { spacing } from "../tokens";
 
@@ -10,6 +11,10 @@ import { spacing } from "../tokens";
  * @param {number} [props.gap] - Override spacing between cards
  */
 export default function PremiumKPIGrid({ children, gap }) {
+  // Skip cards that are not shown (e.g. `{isManager && <Card />}`), so no
+  // empty column is left behind.
+  const items = Children.toArray(children);
+  children = items.length === 1 ? items[0] : items;
   return (
     <Grid container spacing={gap ?? spacing.cardGap}>
       {Array.isArray(children)

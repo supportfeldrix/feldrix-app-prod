@@ -1,4 +1,5 @@
 import { supabase } from "./supabase";
+import { getFarmId } from "./farmSession";
 
 /**
  * FarmHand PRO — Auto Finance Service
@@ -36,7 +37,7 @@ export async function createPurchaseFinanceRecord(animal) {
   if (!user) return null;
 
   const record = {
-    user_id: user.id,
+    user_id: await getFarmId(),
     animal_id: animal.id,
     category: "Expense",
     transaction_type: "Other",
@@ -94,7 +95,7 @@ export async function syncFlockPurchaseFinanceRecord(flock) {
   }
   const { data, error } = await supabase
     .from("finance_records")
-    .insert([{ user_id: user.id, category: "Expense", transaction_type: "Other", applies_to: "farm", ...fields }])
+    .insert([{ user_id: await getFarmId(), category: "Expense", transaction_type: "Other", applies_to: "farm", ...fields }])
     .select()
     .single();
   if (error) {
@@ -133,7 +134,7 @@ export async function syncFlockSaleFinanceRecord(flock) {
   }
   const { data, error } = await supabase
     .from("finance_records")
-    .insert([{ user_id: user.id, category: "Income", transaction_type: "Animal Sale", applies_to: "farm", ...fields }])
+    .insert([{ user_id: await getFarmId(), category: "Income", transaction_type: "Animal Sale", applies_to: "farm", ...fields }])
     .select()
     .single();
   if (error) throw new Error(`Finance record could not be created: ${error.message}`);
@@ -169,7 +170,7 @@ export async function syncMachineryPurchaseFinanceRecord(machine) {
   }
   const { data, error } = await supabase
     .from("finance_records")
-    .insert([{ user_id: user.id, category: "Expense", transaction_type: "Equipment", applies_to: "farm", ...fields }])
+    .insert([{ user_id: await getFarmId(), category: "Expense", transaction_type: "Equipment", applies_to: "farm", ...fields }])
     .select()
     .single();
   if (error) throw new Error(`Finance record could not be created: ${error.message}`);
@@ -204,7 +205,7 @@ export async function createHealthFinanceRecord(healthRecord) {
   const description = buildHealthDescription(healthRecord, sourceRef);
 
   const record = {
-    user_id: user.id,
+    user_id: await getFarmId(),
     animal_id: healthRecord.animal_id || null,
     category: "Expense",
     transaction_type: transactionType,
@@ -242,7 +243,7 @@ async function findExistingAutoRecord(sourceRef) {
   const { data } = await supabase
     .from("finance_records")
     .select("id")
-    .eq("user_id", user.id)
+    .eq("user_id", await getFarmId())
     .like("description", `%${sourceRef}%`)
     .limit(1);
 

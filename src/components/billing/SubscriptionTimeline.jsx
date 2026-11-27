@@ -18,6 +18,7 @@ import AddCircleIcon from "@mui/icons-material/AddCircle";
 
 import { getSubscriptionEvents } from "../../services/billingService";
 import { getCurrentUser } from "../../services/profileService";
+import { getFarmId } from "../../services/farmSession";
 
 function getEventIcon(type) {
   switch (type) {
@@ -57,7 +58,8 @@ export default function SubscriptionTimeline() {
           setLoading(false);
           return;
         }
-        const data = await getSubscriptionEvents(user.id);
+        // Subscription events belong to the farm (managers only).
+        const data = await getSubscriptionEvents(await getFarmId());
         setEvents(data);
       } catch (err) {
         console.error("Failed to load subscription events:", err);

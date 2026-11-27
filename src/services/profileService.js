@@ -1,5 +1,6 @@
 import { supabase } from "../supabaseClient";
 import { getCountryConfig, normalizeCountry } from "../constants/locations";
+import { getFarmId } from "./farmSession";
 
 /**
  * Returns the currently authenticated user.
@@ -34,6 +35,42 @@ export async function getProfile() {
   }
 
   return data;
+}
+
+/**
+ * The FARM's profile: farm name, location, units, currency, weather.
+ * For the farm owner this is their own profile; for invited managers and
+ * workers it is the farm owner's profile (readable through RLS).
+ */
+export async function getFarmProfile() {
+  const user = await getCurrentUser();
+  if (!user) return null;
+  const farmId = await getFarmId().catch(() => user.id);
+  if (farmId === user.id) return getProfile();
+  const { data, error } = await supabase.from("profiles").select("*").eq("id", farmId).single();
+  if (error && error.code !== "PGRST116") throw error;
+  return data;
+}
+
+/** Fields that describe the farm (taken from the farm profile, not the person). */
+export const FARM_PROFILE_FIELDS = [
+  "farm_name", "farm_type", "farm_size", "preferred_units", "country", "province", "region_state",
+  "latitude", "longitude", "timezone", "currency", "measurement_system", "weather_location",
+  "agricultural_region", "hardiness_zone",
+];
+
+/**
+ * The signed-in person's profile with the farm's fields filled in from the
+ * farm profile: their own name/email/preferences + the farm's name, location
+ * and units. Identical to getProfile() for farm owners.
+ */
+export async function getProfileWithFarm() {
+  const [own, farm] = await Promise.all([getProfile(), getFarmProfile().catch(() => null)]);
+  if (!own) return null;
+  if (!farm || farm.id === own.id) return own;
+  const merged = { ...own };
+  for (const k of FARM_PROFILE_FIELDS) merged[k] = farm[k];
+  return merged;
 }
 
 /**
@@ -165,7 +202,18 @@ export function normalizeFarmContextValues(values = {}) {
  * coordinates. Non-context keys pass through unchanged.
  */
 export async function updateFarmContext(values) {
-  return updateProfile(normalizeFarmContextValues(values));
+  // Farm settings live on the farm profile (managers only, enforced by RLS).
+  const user = await getCurrentUser();
+  if (!user) return null;
+  const farmId = await getFarmId().catch(() => user.id);
+  const { data, error } = await supabase
+    .from("profiles")
+    .update(normalizeFarmContextValues(values))
+    .eq("id", farmId)
+    .select()
+    .single();
+  if (error) throw error;
+  return data;
 }
 
 /**
@@ -177,7 +225,7 @@ export async function updateFarmContext(values) {
  * SA farms therefore continue to behave exactly as before.
  */
 export async function getFarmContext(profileArg) {
-  const profile = profileArg || (await getProfile());
+  const profile = profileArg || (await getFarmProfile());
   if (!profile) return null;
 
   const country = normalizeCountry(profile.country) || profile.country || null;

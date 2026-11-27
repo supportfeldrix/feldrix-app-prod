@@ -10,16 +10,19 @@
 
 import { supabase } from "../../supabaseClient";
 import { ONBOARDING_STEPS } from "./onboardingSteps";
+import { getFarmId } from "../farmSession";
 
 /**
  * Evaluates all onboarding steps against real database data.
  * Returns an array of { ...step, complete: boolean }
  */
 export async function evaluateSteps(userId) {
+  const farmId = await getFarmId().catch(() => userId);
   const results = await Promise.all(
     ONBOARDING_STEPS.map(async (step) => {
       try {
-        const complete = await step.evaluate(supabase, userId);
+        // Steps check the FARM's data (shared by managers and workers).
+        const complete = await step.evaluate(supabase, farmId);
         return { ...step, complete: !!complete };
       } catch (err) {
         console.warn(`[Onboarding] Failed to evaluate step "${step.id}":`, err.message);

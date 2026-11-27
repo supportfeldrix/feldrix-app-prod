@@ -36,6 +36,7 @@ import {
   isUsCustomary, kgToLb, lbToKg, litresToGallons, gallonsToLitres, unitLabel,
   formatMass, formatVolume,
 } from "../../utils/units";
+import useFarmRole from "../../hooks/useFarmRole";
 
 const POULTRY_TYPES = ["Chicken", "Duck", "Turkey", "Goose", "Quail", "Guinea Fowl", "Other"];
 const DEATH_CAUSES = ["Disease", "Heat / cold", "Predator", "Accident", "Unknown", "Other"];
@@ -48,6 +49,8 @@ const EMPTY_FLOCK = {
 };
 
 export default function FlockSection({ onBirdsChange }) {
+  // Workers never see money.
+  const { isManager } = useFarmRole();
   const farmCtx = useFarmContext();
   const us = isUsCustomary(farmCtx);
   const [flocks, setFlocks] = useState([]);
@@ -188,7 +191,7 @@ export default function FlockSection({ onBirdsChange }) {
                 <TableCell>Species</TableCell>
                 <TableCell align="right">Birds alive</TableCell>
                 <TableCell align="right">Deaths</TableCell>
-                <TableCell align="right">Loss value</TableCell>
+                {isManager && <TableCell align="right">Loss value</TableCell>}
                 <TableCell align="right">Feed today</TableCell>
                 <TableCell align="right">Water today</TableCell>
                 {activeLayers.length > 0 && <TableCell align="right">Eggs today</TableCell>}
@@ -204,11 +207,13 @@ export default function FlockSection({ onBirdsChange }) {
                     <TableCell>{f.species}{f.breed ? ` (${f.breed})` : ""}</TableCell>
                     <TableCell align="right">{(f.bird_count || 0).toLocaleString()}</TableCell>
                     <TableCell align="right">{(deathsByFlock[f.id] || 0).toLocaleString()}</TableCell>
-                    <TableCell align="right">
-                      {costPerBird(f) && deathsByFlock[f.id]
-                        ? formatCurrency(deathsByFlock[f.id] * costPerBird(f), farmCtx)
-                        : "\u2014"}
-                    </TableCell>
+                    {isManager && (
+                      <TableCell align="right">
+                        {costPerBird(f) && deathsByFlock[f.id]
+                          ? formatCurrency(deathsByFlock[f.id] * costPerBird(f), farmCtx)
+                          : "\u2014"}
+                      </TableCell>
+                    )}
                     <TableCell align="right">{t ? formatMass(t.feed_kg, farmCtx) : "\u2014"}</TableCell>
                     <TableCell align="right">{t ? formatVolume(t.water_l, farmCtx) : "\u2014"}</TableCell>
                     {activeLayers.length > 0 && (
@@ -311,6 +316,8 @@ export default function FlockSection({ onBirdsChange }) {
 }
 
 function FlockDialog({ flock, template, farmCtx, activeCoopNames = [], nextCycleNumber, onClose, onSaved }) {
+  // Workers never see money.
+  const { isManager } = useFarmRole();
   const us = isUsCustomary(farmCtx);
   const kgToInput = (kg) => (kg == null || kg === "" ? "" : us ? Math.round(kgToLb(Number(kg)) * 100) / 100 : Number(kg));
   const [form, setForm] = useState(
@@ -405,8 +412,10 @@ function FlockDialog({ flock, template, farmCtx, activeCoopNames = [], nextCycle
             <Stack direction={{ xs: "column", sm: "row" }} spacing={2}>
               <TextField fullWidth size="small" type="date" label="Date placed" name="placed_date" value={form.placed_date}
                 onChange={set} slotProps={{ inputLabel: { shrink: true } }} />
-              <TextField fullWidth size="small" type="number" label="Total purchase price" name="purchase_price"
-                value={form.purchase_price} onChange={set} slotProps={{ htmlInput: { min: 0, step: "any" } }} />
+              {isManager && (
+                <TextField fullWidth size="small" type="number" label="Total purchase price" name="purchase_price"
+                  value={form.purchase_price} onChange={set} slotProps={{ htmlInput: { min: 0, step: "any" } }} />
+              )}
             </Stack>
             {broiler && (
               <>
@@ -535,6 +544,8 @@ function LogDialog({ flock, logs, us, farmCtx, onClose, onChanged }) {
 }
 
 function DeathDialog({ flock, deaths, farmCtx, onClose, onChanged }) {
+  // Workers never see money.
+  const { isManager } = useFarmRole();
   const perBird = costPerBird(flock);
   const totalDead = deaths.reduce((sum, d) => sum + d.quantity, 0);
   const [date, setDate] = useState(todayStr());
@@ -572,7 +583,7 @@ function DeathDialog({ flock, deaths, farmCtx, onClose, onChanged }) {
         <Typography variant="body2" color="text.secondary" sx={{ mb: 1 }}>
           {flock.bird_count.toLocaleString()} birds alive. Saving subtracts the deaths from this count.
         </Typography>
-        {perBird && (
+        {isManager && perBird && (
           <Typography variant="body2" color="text.secondary" sx={{ mb: 1 }}>
             Cost per bird {formatCurrency(perBird, farmCtx)}. Value lost so far: {formatCurrency(totalDead * perBird, farmCtx)} ({totalDead.toLocaleString()} birds).
             This is part of the flock purchase already in Finance, so it is not added as a new expense.

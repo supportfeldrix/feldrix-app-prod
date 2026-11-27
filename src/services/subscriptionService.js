@@ -1,5 +1,6 @@
 import { supabase } from "../supabaseClient";
 import { getCurrentUser } from "./profileService";
+import { getFarmId, getMyFarm } from "./farmSession";
 
 /*
 |--------------------------------------------------------------------------
@@ -127,10 +128,16 @@ export async function getSubscription() {
 
   if (!user) return null;
 
+  // Workers can't read the subscription (it holds prices). They get the
+  // farm's plan only, so Pro features work for them, and never create one.
+  const farm = await getMyFarm().catch(() => null);
+  if (farm?.role === "worker") {
+    return { plan: farm.isPro ? "Pro" : "Starter", status: "Active", readOnly: true };
+  }
   const { data, error } = await supabase
     .from("subscriptions")
     .select("*")
-    .eq("user_id", user.id)
+    .eq("user_id", await getFarmId())
     .maybeSingle();
 
   if (error) throw error;
@@ -151,7 +158,7 @@ export async function createSubscription() {
   const { data: existing, error: existingError } = await supabase
     .from("subscriptions")
     .select("*")
-    .eq("user_id", user.id)
+    .eq("user_id", await getFarmId())
     .maybeSingle();
 
   if (existingError) throw existingError;
@@ -160,7 +167,7 @@ export async function createSubscription() {
 
   // Create Starter subscription
   const subscription = {
-    user_id: user.id,
+    user_id: await getFarmId(),
     plan: "Starter",
     status: "Active",
     billing_cycle: "Monthly",

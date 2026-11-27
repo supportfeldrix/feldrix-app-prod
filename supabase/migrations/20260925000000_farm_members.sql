@@ -286,6 +286,22 @@ BEGIN
   END IF;
 END $$;
 
+CREATE OR REPLACE FUNCTION public.protect_health_money()
+RETURNS trigger LANGUAGE plpgsql AS $$
+BEGIN
+  IF auth.uid() IS NULL OR public.is_farm_manager() THEN RETURN NEW; END IF;
+  IF TG_OP = 'INSERT' THEN
+    NEW.cost := 0;          -- column default; workers never record costs
+  ELSE
+    NEW.cost := OLD.cost;
+  END IF;
+  RETURN NEW;
+END;
+$$;
+DROP TRIGGER IF EXISTS trg_protect_health_money ON public.animal_health;
+CREATE TRIGGER trg_protect_health_money BEFORE INSERT OR UPDATE ON public.animal_health
+  FOR EACH ROW EXECUTE FUNCTION public.protect_health_money();
+
 -- ─── Farm profile (name, location, units, currency) ─────────
 -- Members read the farm's profile; managers may edit it. Role and
 -- suspension stay protected by trg_protect_profile_privileged_columns.

@@ -19,8 +19,11 @@ import { isFemaleAnimal } from "../../utils/breedingSire";
 import { hasOpenBreedingRecord } from "../../services/breedingService";
 import { isUsCustomary, lbToKg, kgToLb, unitLabel } from "../../utils/units";
 import { resolveLocale, currencySymbol } from "../../utils/currency";
+import useFarmRole from "../../hooks/useFarmRole";
 
 export default function AnimalForm({ refreshAnimals, animal = null, onSaved }) {
+  // Workers never see money.
+  const { isManager } = useFarmRole();
   const farmCtx = useFarmContext();
   const us = isUsCustomary(farmCtx);
   // The weight INPUT is shown in the farm's display unit (lb for US); the
@@ -284,6 +287,7 @@ export default function AnimalForm({ refreshAnimals, animal = null, onSaved }) {
                 size="small"
               />
             </Grid>
+            {isManager && (
             <Grid size={{ xs: 12, sm: 6, md: 4 }}>
               <TextField
                 fullWidth
@@ -295,6 +299,7 @@ export default function AnimalForm({ refreshAnimals, animal = null, onSaved }) {
                 size="small"
               />
             </Grid>
+            )}
             <Grid size={{ xs: 12, sm: 6, md: 4 }}>
               <TextField
                 select

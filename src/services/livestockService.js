@@ -1,6 +1,7 @@
 import { supabase } from "./supabase";
 import { createPurchaseFinanceRecord } from "./autoFinanceService";
 import { offlineCapture } from "./offline/offlineCapture";
+import { getFarmId } from "./farmSession";
 
 export async function getAnimals() {
   const { data, error } = await supabase
@@ -35,7 +36,7 @@ export async function addAnimal(animal) {
   const { data, error } = await supabase.from("livestock").insert([
     {
       ...animal,
-      user_id: user.id,
+      user_id: await getFarmId(),
     },
   ]).select().single();
 

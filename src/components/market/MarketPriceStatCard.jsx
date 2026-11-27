@@ -9,6 +9,7 @@ import useFarmContext from "../../hooks/useFarmContext";
 import { formatCurrency } from "../../utils/currency";
 import { commoditiesForSection, marketPricesAnchor } from "../../constants/marketCommodities";
 import { getLatestMarketPrices } from "../../services/marketPriceService";
+import useFarmRole from "../../hooks/useFarmRole";
 
 // Preferred headline per page (falls back to the first commodity with a price).
 const HEADLINE = { crops: "maize_white", livestock: "weaner_calves" };
@@ -24,7 +25,14 @@ function scrollToPrices(section) {
   );
 }
 
-export default function MarketPriceStatCard({ section = "crops" }) {
+/** Market prices are money: managers only. */
+export default function MarketPriceStatCard(props) {
+  const { ready, isManager } = useFarmRole();
+  if (!ready || !isManager) return null;
+  return <MarketPriceStatCardInner {...props} />;
+}
+
+function MarketPriceStatCardInner({ section = "crops" }) {
   const farmCtx = useFarmContext();
   const currency = (farmCtx?.currency || "ZAR").toUpperCase();
   const [prices, setPrices] = useState(null);

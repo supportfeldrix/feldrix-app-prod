@@ -1,9 +1,7 @@
 import { supabase } from "./supabase";
+import { getFarmId } from "./farmSession";
 
 export async function getBreedingRecords() {
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
 
   const { data, error } = await supabase
     .from("breeding_records")
@@ -12,7 +10,7 @@ export async function getBreedingRecords() {
       female:female_id(tag, breed, animal_type),
       male:male_id(tag, breed, animal_type)
     `)
-    .eq("user_id", user.id)
+    .eq("user_id", await getFarmId())
     .order("breeding_date", {
       ascending: false,
     });
@@ -26,9 +24,6 @@ export async function getBreedingRecords() {
  * Get breeding history for ONE animal
  */
 export async function getBreedingHistory(animalId) {
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
 
   const { data, error } = await supabase
     .from("breeding_records")
@@ -37,7 +32,7 @@ export async function getBreedingHistory(animalId) {
       female:female_id(tag, breed, animal_type),
       male:male_id(tag, breed, animal_type)
     `)
-    .eq("user_id", user.id)
+    .eq("user_id", await getFarmId())
     .or(`female_id.eq.${animalId},male_id.eq.${animalId}`)
     .order("breeding_date", {
       ascending: false,
@@ -49,16 +44,13 @@ export async function getBreedingHistory(animalId) {
 }
 
 export async function addBreedingRecord(record) {
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
 
   const { data, error } = await supabase
     .from("breeding_records")
     .insert([
       {
         ...record,
-        user_id: user.id,
+        user_id: await getFarmId(),
       },
     ])
     .select();
@@ -69,15 +61,12 @@ export async function addBreedingRecord(record) {
 }
 
 export async function updateBreedingRecord(id, record) {
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
 
   const { data, error } = await supabase
     .from("breeding_records")
     .update(record)
     .eq("id", id)
-    .eq("user_id", user.id)
+    .eq("user_id", await getFarmId())
     .select();
 
   if (error) throw error;
@@ -86,28 +75,22 @@ export async function updateBreedingRecord(id, record) {
 }
 
 export async function deleteBreedingRecord(id) {
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
 
   const { error } = await supabase
     .from("breeding_records")
     .delete()
     .eq("id", id)
-    .eq("user_id", user.id);
+    .eq("user_id", await getFarmId());
 
   if (error) throw error;
 }
 
 export async function getFemaleAnimals() {
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
 
   const { data, error } = await supabase
     .from("livestock")
     .select("*")
-    .eq("user_id", user.id)
+    .eq("user_id", await getFarmId())
     .in("gender", [
       "Female",
       "Cow",
@@ -124,14 +107,11 @@ export async function getFemaleAnimals() {
 }
 
 export async function getMaleAnimals() {
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
 
   const { data, error } = await supabase
     .from("livestock")
     .select("*")
-    .eq("user_id", user.id)
+    .eq("user_id", await getFarmId())
     .in("gender", [
       "Male",
       "Bull",
@@ -152,13 +132,10 @@ export const OPEN_BREEDING_STATUSES = ["Bred", "Pregnant"];
 
 /** True when the female already has an open (Bred/Pregnant) breeding record. */
 export async function hasOpenBreedingRecord(femaleId) {
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
   const { data, error } = await supabase
     .from("breeding_records")
     .select("id")
-    .eq("user_id", user.id)
+    .eq("user_id", await getFarmId())
     .eq("female_id", femaleId)
     .in("status", OPEN_BREEDING_STATUSES)
     .limit(1);
@@ -184,11 +161,8 @@ async function syncFemaleStatus(femaleId, toStatus) {
 
 /** Heat detection: open a new cycle row for the female (status "Heat Detected"). */
 export async function recordHeat({ female_id, heat_date, notes }) {
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
   const { error } = await supabase.from("breeding_records").insert([{
-    user_id: user.id,
+    user_id: await getFarmId(),
     female_id,
     heat_date,
     breeding_date: null,
@@ -203,13 +177,10 @@ export async function recordHeat({ female_id, heat_date, notes }) {
  * the same cycle row instead of creating a second one.
  */
 export async function getOpenHeatRecord(femaleId) {
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
   const { data, error } = await supabase
     .from("breeding_records")
     .select("id")
-    .eq("user_id", user.id)
+    .eq("user_id", await getFarmId())
     .eq("female_id", femaleId)
     .eq("status", "Heat Detected")
     .order("heat_date", { ascending: false })

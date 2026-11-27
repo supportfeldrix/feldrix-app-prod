@@ -32,8 +32,11 @@ import StatusBadge from "../components/livestock/StatusBadge";
 import LifecycleBadge from "../components/livestock/LifecycleBadge";
 import { getLifecycleStage } from "../services/livestockLifecycle";
 import PhotoSection from "../components/photos/PhotoSection";
+import useFarmRole from "../hooks/useFarmRole";
 
 export default function AnimalProfile() {
+  // Workers never see money.
+  const { isManager } = useFarmRole();
   const { id } = useParams();
   const location = useLocation();
 
@@ -204,7 +207,7 @@ export default function AnimalProfile() {
         </>
       )}
 
-      {activeTab === "finance" && (
+      {activeTab === "finance" && isManager && (
         <FinanceTab
           animal={animal}
         />

@@ -10,6 +10,7 @@ import {
   getTaskStatus,
   sortPlannerTasks,
 } from "../utils/plannerHelpers";
+import { getFarmId } from "./farmSession";
 
 /**
  * Smart Farm Planner Service
@@ -167,7 +168,7 @@ export async function createManualTask(task) {
     .from("planner_tasks")
     .insert([
       {
-        user_id: user.id,
+        user_id: await getFarmId(),
         title: task.title,
         description: task.description,
         module: task.module,
@@ -201,7 +202,7 @@ export async function createManualTask(task) {
       await generateRecurringSchedule(
         firstTaskId,
         {
-          user_id: user.id,
+          user_id: await getFarmId(),
           title: task.title,
           description: task.description,
           module: task.module,
@@ -326,7 +327,7 @@ async function getManualTasks() {
   const { data, error } = await supabase
     .from("planner_tasks")
     .select("*")
-    .eq("user_id", user.id)
+    .eq("user_id", await getFarmId())
     .order("due_date", { ascending: true });
 
   if (error) throw error;

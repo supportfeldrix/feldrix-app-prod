@@ -27,6 +27,7 @@ import { deleteHealthRecord } from "../../services/healthService";
 import { radius, transitions } from "../../design/tokens";
 import { formatCurrency } from "../../utils/currency";
 import useFarmContext from "../../hooks/useFarmContext";
+import useFarmRole from "../../hooks/useFarmRole";
 
 function getStatus(record) {
   // Completed takes precedence over any date-based status. A completed
@@ -54,6 +55,8 @@ function formatDate(date) {
 }
 
 export default function HealthTable({ records = [], onEdit, refreshRecords }) {
+  // Workers never see money.
+  const { isManager } = useFarmRole();
   const farmCtx = useFarmContext();
   const navigate = useNavigate();
   const [search, setSearch] = useState("");
@@ -138,7 +141,7 @@ export default function HealthTable({ records = [], onEdit, refreshRecords }) {
               <TableCell sx={headerCell}>Date</TableCell>
               <TableCell sx={headerCell}>Status</TableCell>
               <TableCell sx={headerCell}>Next Due</TableCell>
-              <TableCell sx={headerCell} align="right">Cost</TableCell>
+              {isManager && <TableCell sx={headerCell} align="right">Cost</TableCell>}
               <TableCell sx={headerCell} align="right">Actions</TableCell>
             </TableRow>
           </TableHead>
@@ -208,11 +211,13 @@ export default function HealthTable({ records = [], onEdit, refreshRecords }) {
                       </Typography>
                     </TableCell>
 
-                    <TableCell sx={dataCell} align="right">
-                      <Typography variant="body2" fontWeight={600} color="text.primary">
-                        {formatCurrency(record.cost || 0, farmCtx)}
-                      </Typography>
-                    </TableCell>
+                    {isManager && (
+                      <TableCell sx={dataCell} align="right">
+                        <Typography variant="body2" fontWeight={600} color="text.primary">
+                          {formatCurrency(record.cost || 0, farmCtx)}
+                        </Typography>
+                      </TableCell>
+                    )}
 
                     <TableCell sx={dataCell} align="right">
                       <Stack direction="row" spacing={0.5} justifyContent="flex-end">

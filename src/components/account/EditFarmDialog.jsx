@@ -16,7 +16,7 @@ import {
 import SaveIcon from "@mui/icons-material/Save";
 import CloseIcon from "@mui/icons-material/Close";
 
-import { getProfile, updateFarmContext } from "../../services/profileService";
+import { updateFarmContext, getFarmProfile } from "../../services/profileService";
 import { geocodeLocation } from "../../services/weatherService";
 import { unitLabel, haToAcres, acresToHa } from "../../utils/units";
 import {
@@ -90,7 +90,7 @@ export default function EditFarmDialog({ open, onClose, onSaved }) {
 
   async function loadProfile() {
     setError("");
-    const profile = await getProfile();
+    const profile = await getFarmProfile();
     if (!profile) return;
 
     setForm({

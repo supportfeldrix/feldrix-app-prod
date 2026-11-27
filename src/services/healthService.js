@@ -1,6 +1,7 @@
 import { supabase } from "./supabase";
 import { createHealthFinanceRecord } from "./autoFinanceService";
 import { offlineCapture } from "./offline/offlineCapture";
+import { getFarmId } from "./farmSession";
 
 /*
  * Get all health records (Health page)
@@ -87,16 +88,13 @@ export async function addHealthRecord(record) {
     if (queued) return { ...record, id: `offline-${Date.now()}`, _offline: true };
   }
 
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
 
   const { data, error } = await supabase
     .from("animal_health")
     .insert([
       {
         ...record,
-        user_id: user.id,
+        user_id: await getFarmId(),
       },
     ])
     .select();
@@ -117,7 +115,7 @@ export async function addHealthRecord(record) {
   // Non-fatal: never block the vaccination save if this fails.
   if (created) {
     try {
-      await autoCompleteMatchingScheduledTreatment(created, user.id);
+      await autoCompleteMatchingScheduledTreatment(created, await getFarmId());
     } catch (matchErr) {
       console.error("Auto-complete matching treatment failed:", matchErr);
     }
@@ -216,7 +214,7 @@ export async function completeHealthTask(record) {
       completed_source: "planner_manual",
     })
     .eq("id", id)
-    .eq("user_id", user.id)
+    .eq("user_id", await getFarmId())
     .select();
 
   if (error) {

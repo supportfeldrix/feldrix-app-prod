@@ -11,6 +11,11 @@
 
 import { supabase } from "../supabase";
 import { getPendingQueue, updateQueueItem, removeFromQueue } from "./offlineDb";
+import { getFarmId } from "../farmSession";
+
+// Farm-owned tables that can be captured offline. Their rows must carry the
+// farm id; offline payloads were queued without it, so it is added at sync.
+const FARM_TABLES = new Set(["animal_health", "crops", "finance_records", "ground_samples", "livestock", "planner_tasks", "rainfall_logs"]);
 
 const MAX_RETRIES = 5;
 
@@ -57,7 +62,10 @@ async function syncItem(item) {
 
   switch (action) {
     case "insert": {
-      const { error } = await supabase.from(table).insert([payload]);
+      const row = FARM_TABLES.has(table) && !payload?.user_id
+        ? { ...payload, user_id: await getFarmId() }
+        : payload;
+      const { error } = await supabase.from(table).insert([row]);
       if (error) throw error;
       break;
     }

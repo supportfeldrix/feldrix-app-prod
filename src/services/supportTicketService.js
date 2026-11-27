@@ -16,7 +16,7 @@
  */
 
 import { supabase } from "./supabase";
-import { getCurrentUser, getProfile } from "./profileService";
+import { getCurrentUser, getProfileWithFarm } from "./profileService";
 
 /**
  * Generate a unique ticket number (FDX-XXXX format).
@@ -33,7 +33,7 @@ export async function createSupportTicket({ subject, category, message }) {
   const user = await getCurrentUser();
   if (!user) throw new Error("You must be logged in to submit a support request.");
 
-  const profile = await getProfile().catch(() => null);
+  const profile = await getProfileWithFarm().catch(() => null);
   const ticketNumber = generateTicketNumber();
 
   const { data: ticket, error: ticketError } = await supabase

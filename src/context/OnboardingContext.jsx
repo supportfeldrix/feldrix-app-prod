@@ -17,7 +17,7 @@ import {
   reopenOnboarding as persistReopen,
 } from "../services/onboarding/onboardingService";
 import { calculateProgress, getNextStep } from "../utils/onboardingUtils";
-import { getCurrentUser, getProfile } from "../services/profileService";
+import { getCurrentUser, getProfileWithFarm } from "../services/profileService";
 
 const OnboardingContext = createContext({
   steps: [],
@@ -76,7 +76,7 @@ export function OnboardingProvider({ children }) {
       // Load profile for personalisation (non-blocking)
       let profile = null;
       try {
-        profile = await getProfile();
+        profile = await getProfileWithFarm();
       } catch { /* proceed without profile */ }
 
       const name =

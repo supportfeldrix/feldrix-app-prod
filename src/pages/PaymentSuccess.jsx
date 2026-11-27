@@ -17,6 +17,7 @@ import { getSubscription } from "../services/subscriptionService";
 import { supabase } from "../supabaseClient";
 import { getCurrentUser } from "../services/profileService";
 import { PLANS } from "../constants/pricing";
+import { getFarmId } from "../services/farmSession";
 
 export default function PaymentSuccess() {
   const navigate = useNavigate();
@@ -111,7 +112,7 @@ export default function PaymentSuccess() {
           updated_at: now,
         })
         .eq("id", currentSub.id)
-        .eq("user_id", user.id)
+        .eq("user_id", await getFarmId())
         .select()
         .single();
 

@@ -13,6 +13,7 @@
 
 import { supabase } from "./supabase";
 import { getCurrentUser } from "./profileService";
+import { getFarmId } from "./farmSession";
 
 const MAX_FILE_SIZE = 10 * 1024 * 1024; // 10 MB
 const SUPPORTED_TYPES = ["image/jpeg", "image/png", "image/webp"];
@@ -67,7 +68,7 @@ export async function uploadPhoto({ file, module, recordId, caption, category, u
   const timestamp = Date.now();
   const ext = file.name.split(".").pop()?.toLowerCase() || "jpg";
   const filename = `${timestamp}.${ext}`;
-  const storagePath = getStoragePath(user.id, module, recordId, filename);
+  const storagePath = getStoragePath(await getFarmId(), module, recordId, filename);
 
   // Upload to Supabase Storage
   const { error: uploadError } = await supabase.storage
@@ -83,7 +84,7 @@ export async function uploadPhoto({ file, module, recordId, caption, category, u
   }
 
   // Generate thumbnail path (same bucket, /thumb/ prefix)
-  const thumbnailPath = getStoragePath(user.id, module, recordId, `thumb_${filename}`);
+  const thumbnailPath = getStoragePath(await getFarmId(), module, recordId, `thumb_${filename}`);
 
   // Try to upload a compressed thumbnail
   try {
@@ -101,7 +102,7 @@ export async function uploadPhoto({ file, module, recordId, caption, category, u
   const { data, error: dbError } = await supabase
     .from("photos")
     .insert([{
-      user_id: user.id,
+      user_id: await getFarmId(),
       module,
       record_id: recordId,
       storage_bucket: bucket,

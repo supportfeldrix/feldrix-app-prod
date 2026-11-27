@@ -1,7 +1,10 @@
+import useFarmRole from "../../hooks/useFarmRole";
 export default function ProfileTabs({
   activeTab,
   onChange,
 }) {
+  // Workers never see the animal's finance tab.
+  const { isManager } = useFarmRole();
   const tabs = [
     {
       id: "weight",
@@ -34,7 +37,7 @@ export default function ProfileTabs({
         flexWrap: "wrap",
       }}
     >
-      {tabs.map((tab) => (
+      {tabs.filter((tab) => isManager || tab.id !== "finance").map((tab) => (
         <button
           key={tab.id}
           onClick={() => onChange(tab.id)}
