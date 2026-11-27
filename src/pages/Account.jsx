@@ -13,6 +13,7 @@ import SyncQueue from "../components/offline/SyncQueue";
 import EmailNotificationPreferences from "../components/account/EmailNotificationPreferences";
 import OnboardingTrigger from "../components/onboarding/OnboardingTrigger";
 import useFarmRole from "../hooks/useFarmRole";
+import TeamCard from "../components/account/TeamCard";
 
 export default function Account() {
   // Workers get "My account": profile, preferences, password, support.
@@ -37,6 +38,8 @@ export default function Account() {
         </Box>
 
         <ProfileCard />
+        {/* Team: invite managers and workers (managers only) */}
+        {isManager && <TeamCard />}
 
         <Grid container spacing={3}>
           {isManager && (

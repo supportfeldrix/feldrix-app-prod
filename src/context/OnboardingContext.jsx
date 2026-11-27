@@ -18,6 +18,7 @@ import {
 } from "../services/onboarding/onboardingService";
 import { calculateProgress, getNextStep } from "../utils/onboardingUtils";
 import { getCurrentUser, getProfileWithFarm } from "../services/profileService";
+import { getMyFarm } from "../services/farmSession";
 
 const OnboardingContext = createContext({
   steps: [],
@@ -88,6 +89,13 @@ export function OnboardingProvider({ children }) {
       setFirstName(name);
       setFarmName(profile?.farm_name || "");
 
+      // Workers join an existing farm: no farm-setup wizard for them.
+      const myFarm = await getMyFarm().catch(() => null);
+      if (myFarm?.role === "worker") {
+        setPhase("hidden");
+        setIsLoading(false);
+        return;
+      }
       // Load persisted onboarding state (graceful fallback)
       let onboardingState;
       try {

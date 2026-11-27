@@ -57,6 +57,26 @@ function generateMessageId(): string {
   return `<${random}@feldrix.com>`;
 }
 
+// ─── Who may send ───────────────────────────────────────────
+// Only Feldrix staff (admin / support, e.g. Customer Success replies) and
+// the server (service role, e.g. farm team invites). Without this check
+// anyone holding the public anon key could send mail as Feldrix.
+async function isAllowedSender(req: Request, supabase: ReturnType<typeof getSupabaseAdmin>): Promise<boolean> {
+  const token = (req.headers.get("Authorization") || "").replace(/^Bearer\s+/i, "");
+  if (!token) return false;
+  const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || "";
+  if (serviceKey && token === serviceKey) return true;
+  // A JWT already verified by the Edge gateway: service role is allowed.
+  try {
+    const payload = JSON.parse(atob(token.split(".")[1].replace(/-/g, "+").replace(/_/g, "/")));
+    if (payload?.role === "service_role") return true;
+  } catch { /* not a JWT */ }
+  const { data } = await supabase.auth.getUser(token);
+  if (!data?.user) return false;
+  const { data: profile } = await supabase.from("profiles").select("role").eq("id", data.user.id).single();
+  return ["admin", "support"].includes(profile?.role);
+}
+
 // ─── Main Handler ───────────────────────────────────────────
 
 Deno.serve(async (req: Request) => {
@@ -71,7 +91,12 @@ Deno.serve(async (req: Request) => {
   }
 
   const supabase = getSupabaseAdmin();
-
+  if (!(await isAllowedSender(req, supabase))) {
+    return new Response(
+      JSON.stringify({ success: false, message: "Not allowed to send email." }),
+      { status: 403, headers: corsHeaders }
+    );
+  }
   try {
     const body = await req.json();
     const { to, subject, text, in_reply_to, references, sent_email_id } = body;

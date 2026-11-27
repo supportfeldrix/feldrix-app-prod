@@ -1,5 +1,6 @@
 import { lazy, Suspense } from "react";
-import { Routes, Route, Navigate } from "react-router-dom";
+import { useEffect } from "react";
+import { Routes, Route, Navigate, useLocation, useNavigate } from "react-router-dom";
 
 import MainLayout from "./components/layout/MainLayout";
 import ManagerOnly from "./components/auth/ManagerOnly";
@@ -24,6 +25,14 @@ import Weather from "./pages/Weather";
 
 import PaymentSuccess from "./pages/PaymentSuccess";
 import PaymentCancelled from "./pages/PaymentCancelled";
+import SetPassword from "./pages/SetPassword";
+
+// Invite / password links arrive with "#…type=invite" or "type=recovery".
+// Read it before the Supabase client consumes the URL, so the person always
+// lands on "Set your password" even if the link pointed at another page.
+const AUTH_LINK_TYPE = typeof window !== "undefined"
+  ? ((window.location.hash + window.location.search).match(/type=(invite|recovery)/) || [])[1] || null
+  : null;
 
 // ─── Admin Portal (lazy-loaded — zero impact on farmer bundle) ──────
 const AdminRouteGuard = lazy(() => import("./admin/components/layout/AdminRouteGuard"));
@@ -44,12 +53,20 @@ const AdminSettings = lazy(() => import("./admin/pages/AdminSettings"));
 const AdminCustomerSuccess = lazy(() => import("./admin/pages/customer-success/CustomerSuccessCentre"));
 
 export default function App() {
+  const location = useLocation();
+  const navigate = useNavigate();
+  useEffect(() => {
+    if (AUTH_LINK_TYPE && location.pathname !== "/set-password") navigate("/set-password", { replace: true });
+    // Only on first load.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   return (
     <Routes>
       <Route path="/" element={<Navigate to="/login" />} />
 
       <Route path="/login" element={<Login />} />
       <Route path="/register" element={<Register />} />
+      <Route path="/set-password" element={<SetPassword />} />
 
       {/* ─── Farmer Application ──────────────────────────── */}
       <Route element={<MainLayout />}>
