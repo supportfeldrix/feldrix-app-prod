@@ -1,6 +1,7 @@
 import { supabase } from "../supabase";
 import { inPeriod } from "./_period";
 import { formatMass } from "../../utils/units";
+import { getPoultryReport } from "./poultryReport";
 
 /**
  * ============================================================
@@ -24,8 +25,13 @@ import { formatMass } from "../../utils/units";
 
 export async function generateLivestockReport({ from, to, farmContext } = {}) {
   const ctx = farmContext || null;
-  const { data: animals } = await supabase.from("livestock").select("*");
+  const [{ data: animals }, poultry] = await Promise.all([
+    supabase.from("livestock").select("*"),
+    // Coops / flocks (head counts). Fails soft to an empty section.
+    getPoultryReport({ from, to, ctx }).catch(() => ({ sections: [], data: { hasPoultry: false, birdsNow: 0 } })),
+  ]);
   const list = animals || [];
+  const p = poultry.data;
 
   // ── Period activity ────────────────────────────────────────────
   const purchasedInPeriod = list.filter((a) => a.purchase_date && inPeriod(a.purchase_date, from, to));
@@ -43,6 +49,10 @@ export async function generateLivestockReport({ from, to, farmContext } = {}) {
       currentHerdSize: list.length,
       activeNow: active,
       averageWeight: formatMass(avgWeight, ctx),
+      ...(p.hasPoultry ? {
+        poultryBirdsNow: p.birdsNow.toLocaleString(),
+        totalAnimalsInclPoultry: (list.length + p.birdsNow).toLocaleString(),
+      } : {}),
     },
     sections: [
       {
@@ -54,22 +64,33 @@ export async function generateLivestockReport({ from, to, farmContext } = {}) {
       {
         title: "Current State (snapshot)",
         items: [
-          { label: "Current herd size", value: list.length },
+          { label: p.hasPoultry ? "Individual animals" : "Current herd size", value: list.length },
+          ...(p.hasPoultry ? [
+            { label: "Poultry birds (in coops)", value: p.birdsNow.toLocaleString() },
+            { label: "Total animals incl. poultry", value: (list.length + p.birdsNow).toLocaleString() },
+          ] : []),
           { label: "Active", value: active },
           { label: "Pregnant", value: pregnant },
           { label: "Sold (all-time)", value: sold },
-          { label: "Average weight", value: formatMass(avgWeight, ctx) },
+          { label: p.hasPoultry ? "Average weight (individual animals)" : "Average weight", value: formatMass(avgWeight, ctx) },
         ],
       },
+      ...poultry.sections,
     ],
     livestockData: {
       purchasedThisPeriod: purchasedInPeriod.length,
       currentHerdSize: list.length,
       activeNow: active,
+      poultry: p,
     },
-    aiSummary:
+    aiSummary: [
       purchasedInPeriod.length > 0
         ? `${purchasedInPeriod.length} animal(s) purchased this period. Current herd: ${list.length}.`
         : `No animal purchases this period. Current herd: ${list.length}.`,
+      p.hasPoultry
+        ? `Poultry: ${p.birdsNow.toLocaleString()} birds in ${p.coopsNow} active coop(s), ${p.deathsThisPeriod.toLocaleString()} death(s) this period`
+          + (p.eggsThisPeriod > 0 ? `, ${p.eggsThisPeriod.toLocaleString()} eggs collected.` : ".")
+        : "",
+    ].filter(Boolean).join(" "),
   };
 }

@@ -6,7 +6,7 @@ import { generateCropReport } from "./cropReport";
 import { generateMachineryReport } from "./machineryReport";
 import { generateRainfallReport } from "./rainfallReport";
 import { zar, area } from "./_period";
-import { formatPrecipitation } from "../../utils/units";
+import { formatPrecipitation, formatMass } from "../../utils/units";
 import { unitLabel, trimNumber } from "../../constants/financeUnits";
 
 // Input categories highlighted in the Major Inputs section (existing
@@ -131,6 +131,24 @@ export async function generateFarmSummaryReport(options = {}) {
         { label: "Active (snapshot)", value: l.activeNow },
       ],
     });
+    // Poultry (coops / head counts), from the same livestock report run.
+    const p = l.poultry;
+    if (p?.hasPoultry) {
+      sections.push({
+        title: "Poultry",
+        items: [
+          { label: "Birds alive in coops (snapshot)", value: p.birdsNow.toLocaleString() },
+          { label: "Active coops (snapshot)", value: p.coopsNow },
+          { label: "Total animals incl. poultry (snapshot)", value: (l.currentHerdSize + p.birdsNow).toLocaleString() },
+          { label: "Bird deaths this period", value: p.deathsThisPeriod.toLocaleString() },
+          { label: "Feed given this period", value: formatMass(p.feedKgThisPeriod, ctx) },
+          ...(p.layersNow > 0 || p.eggsThisPeriod > 0
+            ? [{ label: "Eggs collected this period", value: p.eggsThisPeriod.toLocaleString() }] : []),
+          ...(p.cyclesEndedThisPeriod > 0
+            ? [{ label: "Broiler cycles ended this period", value: p.cyclesEndedThisPeriod }] : []),
+        ],
+      });
+    }
   }
 
   // ── Breeding ───────────────────────────────────────────────────

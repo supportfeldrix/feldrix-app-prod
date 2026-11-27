@@ -60,7 +60,7 @@ import useFarmContext from "../hooks/useFarmContext";
 
 const REPORT_TEMPLATES = [
   { id: "finance-monthly", title: "Monthly Finance Report", description: "Income, expenses and profitability summary", icon: <AccountBalanceWalletIcon sx={{ fontSize: 22 }} />, color: "success.main" },
-  { id: "livestock-perf", title: "Livestock Performance Report", description: "Herd health, weight trends and breeding rates", icon: <PetsIcon sx={{ fontSize: 22 }} />, color: "success.dark" },
+  { id: "livestock-perf", title: "Livestock Performance Report", description: "Herd, poultry coops, eggs and broiler cycles", icon: <PetsIcon sx={{ fontSize: 22 }} />, color: "success.dark" },
   { id: "breeding-perf", title: "Breeding Performance Report", description: "Conception rates, calving intervals and genetics", icon: <FavoriteIcon sx={{ fontSize: 22 }} />, color: "error.light" },
   { id: "health-summary", title: "Animal Health Report", description: "Vaccination coverage, treatments and disease tracking", icon: <LocalHospitalIcon sx={{ fontSize: 22 }} />, color: "error.main" },
   { id: "crop-perf", title: "Crop Performance Report", description: "Yield analysis, growth stages and harvest forecasts", icon: <GrassIcon sx={{ fontSize: 22 }} />, color: "success.light" },

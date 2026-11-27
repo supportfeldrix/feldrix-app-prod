@@ -181,7 +181,20 @@ export async function generateReportPdf(report) {
           doc.text(item.label, margin + 4, y);
           doc.setFont("helvetica", "bold");
           doc.setTextColor(...primaryColor);
-          doc.text(String(item.value), pageWidth - margin, y, { align: "right" });
+          const value = String(item.value);
+          const labelWidth = doc.getTextWidth(item.label);
+          if (labelWidth + doc.getTextWidth(value) + 10 > contentWidth) {
+            // Too long for one line next to its label (e.g. per-coop detail):
+            // put the value on its own wrapped lines under the label.
+            const lines = doc.splitTextToSize(value, contentWidth - 8);
+            for (const line of lines) {
+              y += 5;
+              checkPage(6);
+              doc.text(line, margin + 8, y);
+            }
+          } else {
+            doc.text(value, pageWidth - margin, y, { align: "right" });
+          }
           y += 6;
         }
       }
