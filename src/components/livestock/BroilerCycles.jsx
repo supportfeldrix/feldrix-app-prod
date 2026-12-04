@@ -39,7 +39,7 @@ function Metric({ label, value, sub }) {
   );
 }
 
-export function BroilerCycleCard({ flock, logs, deaths, weighings, farmCtx, onWeigh, onClose }) {
+export function BroilerCycleCard({ flock, logs, deaths, weighings, farmCtx, onWeigh, onClose, extraActions }) {
   const s = cycleStats(flock, { logs, deaths, weighings });
   const overdue = s.daysLeft != null && s.daysLeft < 0;
   return (
@@ -93,9 +93,10 @@ export function BroilerCycleCard({ flock, logs, deaths, weighings, farmCtx, onWe
           )}
         </Stack>
 
-        <Stack direction="row" spacing={1} sx={{ mt: 1.5 }}>
+        <Stack direction="row" spacing={1} useFlexGap flexWrap="wrap" alignItems="center" sx={{ mt: 1.5 }}>
           <Button size="small" variant="outlined" onClick={onWeigh}>Record weighing</Button>
           <Button size="small" variant="outlined" color="secondary" onClick={onClose}>End cycle</Button>
+          {extraActions}
         </Stack>
       </CardContent>
     </Card>

@@ -50,7 +50,7 @@ function Metric({ label, value, sub }) {
 }
 
 /** Live card for a layer flock, shown next to the broiler cycle cards. */
-export function LayerCard({ flock, eggLogs, feedLogs, deaths, farmCtx, onCountEggs, onLogFeed }) {
+export function LayerCard({ flock, eggLogs, feedLogs, deaths, farmCtx, onCountEggs, onLogFeed, extraActions }) {
   const s = eggStats(flock, eggLogs, feedLogs);
   const today = todayStr();
   const fedToday = feedLogs.some((l) => l.log_date === today);
@@ -106,9 +106,10 @@ export function LayerCard({ flock, eggLogs, feedLogs, deaths, farmCtx, onCountEg
           )}
         </Stack>
 
-        <Stack direction="row" spacing={1} sx={{ mt: 1.5 }}>
+        <Stack direction="row" spacing={1} useFlexGap flexWrap="wrap" alignItems="center" sx={{ mt: 1.5 }}>
           <Button size="small" variant="outlined" onClick={onCountEggs}>Count eggs</Button>
           <Button size="small" variant="outlined" color="secondary" onClick={onLogFeed}>Log feed & water</Button>
+          {extraActions}
         </Stack>
       </CardContent>
     </Card>

@@ -37,11 +37,14 @@ import {
   formatMass, formatVolume,
 } from "../../utils/units";
 import useFarmRole from "../../hooks/useFarmRole";
+import ViewToggle from "./ViewToggle";
+import CoopCard from "./CoopCard";
 
 const POULTRY_TYPES = ["Chicken", "Duck", "Turkey", "Goose", "Quail", "Guinea Fowl", "Other"];
 const DEATH_CAUSES = ["Disease", "Heat / cold", "Predator", "Accident", "Unknown", "Other"];
 const PURPOSES = ["Broiler (meat)", "Layer (eggs)", "Breeder", "Mixed"];
 const todayStr = () => new Date().toISOString().slice(0, 10);
+const VIEW_KEY = "feldrix.flockView";
 const EMPTY_FLOCK = {
   coop_name: "", species: "Chicken", breed: "", purpose: "", bird_count: "",
   placed_date: "", purchase_price: "", notes: "",
@@ -65,6 +68,13 @@ export default function FlockSection({ onBirdsChange }) {
   const [closingFlock, setClosingFlock] = useState(null);
   const [eggLogs, setEggLogs] = useState([]);
   const [eggFlock, setEggFlock] = useState(null);
+  const [view, setView] = useState(() => {
+    try { return localStorage.getItem(VIEW_KEY) === "table" ? "table" : "cards"; } catch { return "cards"; }
+  });
+  const changeView = (v) => {
+    setView(v);
+    try { localStorage.setItem(VIEW_KEY, v); } catch { /* private mode: keep for this visit only */ }
+  };
   const load = useCallback(async () => {
     try {
       const [f, l, d, w, eg] = await Promise.all([
@@ -103,7 +113,6 @@ export default function FlockSection({ onBirdsChange }) {
 
   const activeFlocks = flocks.filter((f) => !isClosed(f));
   const closedFlocks = flocks.filter(isClosed);
-  const activeBroilers = activeFlocks.filter(isBroiler);
   const totalBirds = activeFlocks.reduce((s, f) => s + (f.bird_count || 0), 0);
   const logsFor = (id) => logs.filter((l) => l.flock_id === id);
   const deathsFor = (id) => deaths.filter((d) => d.flock_id === id);
@@ -119,6 +128,20 @@ export default function FlockSection({ onBirdsChange }) {
       .filter((f) => f.coop_name.trim().toLowerCase() === coopName.trim().toLowerCase())
       .map((f) => f.cycle_number || 1));
 
+  // Card icons for actions the card itself has no button for.
+  const cardActions = (f) => (
+    <Box sx={{ ml: "auto", whiteSpace: "nowrap" }}>
+      {isBroiler(f) && (
+        <Tooltip title="Log feed & water"><IconButton size="small" onClick={() => setLogFlock(f)}><RestaurantIcon fontSize="small" /></IconButton></Tooltip>
+      )}
+      {(isBroiler(f) || isLayer(f)) && (
+        <Tooltip title="Record deaths"><IconButton size="small" onClick={() => setDeathFlock(f)}><HeartBrokenIcon fontSize="small" /></IconButton></Tooltip>
+      )}
+      <Tooltip title="Edit"><IconButton size="small" onClick={() => setFlockDlg({ flock: f })}><EditIcon fontSize="small" /></IconButton></Tooltip>
+      <Tooltip title="Delete"><IconButton size="small" color="error" onClick={() => handleDelete(f)}><DeleteIcon fontSize="small" /></IconButton></Tooltip>
+    </Box>
+  );
+
   async function handleDelete(f) {
     const what = isClosed(f) ? `cycle ${f.cycle_number || 1} of "${f.coop_name}"` : `"${f.coop_name}"`;
     if (!window.confirm(`Delete ${what} with all its feed, water, egg, death and weighing records? Finance entries are kept.`)) return;
@@ -130,7 +153,7 @@ export default function FlockSection({ onBirdsChange }) {
       title="Poultry Flocks"
       description={`${activeFlocks.length} active coops, ${totalBirds.toLocaleString()} birds${activeLayers.length > 0 ? `, ${eggsToday.toLocaleString()} eggs today` : ""}. Add a whole coop at once and log daily feed and water.`}
     >
-      <Stack direction="row" sx={{ mb: 2 }}>
+      <Stack direction="row" justifyContent="space-between" alignItems="center" spacing={2} useFlexGap flexWrap="wrap" sx={{ mb: 2 }}>
         <PremiumActionButton
           label="Add Flock"
           variant="contained"
@@ -138,17 +161,20 @@ export default function FlockSection({ onBirdsChange }) {
           startIcon={<AddIcon />}
           onClick={() => setFlockDlg({})}
         />
+        {activeFlocks.length > 0 && <ViewToggle view={view} setView={changeView} />}
       </Stack>
       {error && <Typography color="error" variant="body2" sx={{ mb: 1 }}>{error}</Typography>}
-      {(activeBroilers.length > 0 || activeLayers.length > 0) && (
-        <Box sx={{ mb: 3 }}>
-          <Typography variant="subtitle2" sx={{ mb: 1 }}>
-            {activeBroilers.length > 0 && activeLayers.length > 0 ? "Broiler cycles & egg production"
-              : activeBroilers.length > 0 ? "Broiler cycles" : "Egg production"}
-          </Typography>
-          <Grid container spacing={2}>
-            {activeBroilers.map((f) => (
-              <Grid key={f.id} size={{ xs: 12, md: 6, lg: 4 }}>
+      {activeFlocks.length === 0 && !error ? (
+        <Typography variant="body2" color="text.secondary">
+          {closedFlocks.length > 0
+            ? "No active flocks. Start the next cycle from Past cycles, or add a new flock."
+            : "No flocks yet. Add a coop with its bird count, for example 1000 chickens."}
+        </Typography>
+      ) : view === "cards" ? (
+        <Grid container spacing={2}>
+          {activeFlocks.map((f) => (
+            <Grid key={f.id} size={{ xs: 12, md: 6, lg: 4 }}>
+              {isBroiler(f) ? (
                 <BroilerCycleCard
                   flock={f}
                   logs={logsFor(f.id)}
@@ -157,11 +183,9 @@ export default function FlockSection({ onBirdsChange }) {
                   farmCtx={farmCtx}
                   onWeigh={() => setWeighFlock(f)}
                   onClose={() => setClosingFlock(f)}
+                  extraActions={cardActions(f)}
                 />
-              </Grid>
-            ))}
-            {activeLayers.map((f) => (
-              <Grid key={f.id} size={{ xs: 12, md: 6, lg: 4 }}>
+              ) : isLayer(f) ? (
                 <LayerCard
                   flock={f}
                   eggLogs={eggLogsFor(f.id)}
@@ -170,18 +194,23 @@ export default function FlockSection({ onBirdsChange }) {
                   farmCtx={farmCtx}
                   onCountEggs={() => setEggFlock(f)}
                   onLogFeed={() => setLogFlock(f)}
+                  extraActions={cardActions(f)}
                 />
-              </Grid>
-            ))}
-          </Grid>
-        </Box>
-      )}
-      {activeFlocks.length === 0 && !error ? (
-        <Typography variant="body2" color="text.secondary">
-          {closedFlocks.length > 0
-            ? "No active flocks. Start the next cycle from Past cycles, or add a new flock."
-            : "No flocks yet. Add a coop with its bird count, for example 1000 chickens."}
-        </Typography>
+              ) : (
+                <CoopCard
+                  flock={f}
+                  todayLog={todayByFlock[f.id]}
+                  deathCount={deathsByFlock[f.id] || 0}
+                  showMoney={isManager}
+                  farmCtx={farmCtx}
+                  onLogFeed={() => setLogFlock(f)}
+                  onDeaths={() => setDeathFlock(f)}
+                  extraActions={cardActions(f)}
+                />
+              )}
+            </Grid>
+          ))}
+        </Grid>
       ) : (
         <Box sx={{ overflowX: "auto" }}>
           <Table size="small">
